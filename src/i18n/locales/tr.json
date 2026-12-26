@@ -1,0 +1,274 @@
+{
+  "app": {
+    "name": "UpToday",
+    "tagline": "Her gün parlayan bir kareyle ivme kazan.",
+    "loadingDb": "Yerel çalışma alanı hazırlanıyor...",
+    "migrationError": "Veritabanı başlatılamadı"
+  },
+  "tabs": {
+    "habits": "Alışkanlıklar",
+    "planner": "Planlayıcı",
+    "shop": "Mağaza",
+    "stats": "İstatistik"
+  },
+  "common": {
+    "today": "Bugün",
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "delete": "Sil",
+    "edit": "Düzenle",
+    "close": "Kapat",
+    "confirm": "Onayla",
+    "pro": "PRO",
+    "free": "ÜCRETSİZ",
+    "coins": "Coin",
+    "xp": "XP",
+    "levelShort": "Sv. {{level}}",
+    "minutesShort": "{{count}}dk",
+    "hoursMinutesShort": "{{hours}}sa {{minutes}}dk",
+    "daysPerWeek": "Haftada {{count}}g",
+    "daily": "Her Gün",
+    "unlocked": "Açık",
+    "locked": "Kilitli"
+  },
+  "habits": {
+    "title": "Alışkanlıklar",
+    "emptyTitle": "İlk kareni aydınlat",
+    "emptySubtitle": "Giriş yapmadan saniyeler içinde ilk alışkanlığını oluştur.",
+    "quickStartLabel": "Tek Dokunuşla Başlangıç",
+    "createCta": "Yeni Alışkanlık",
+    "editTitle": "Alışkanlığı Düzenle",
+    "nameLabel": "Alışkanlık Adı",
+    "namePlaceholder": "Örn: Kodlama, Okuma, Antrenman",
+    "iconLabel": "İkon",
+    "paletteLabel": "Isı Haritası Paleti",
+    "frameLabel": "Kart Çerçevesi",
+    "dailyTargetLabel": "Günlük Hedef (dakika)",
+    "weeklyTargetLabel": "Haftalık Sıklık",
+    "quickCheckIn": "Bugün",
+    "checkedIn": "Tamam",
+    "streak": "{{count}} günlük seri",
+    "limitReachedTitle": "Ücretsiz alışkanlık sınırına ulaşıldı ({{count}}/{{max}})",
+    "limitReachedBody": "Coin ile 7 günlüğüne 4. slot kirala veya Pro ile sınırsız alışkanlık aç.",
+    "rentSlotCta": "4. Slot Kirala (250 Coin)",
+    "upgradeProCta": "Sınırsız Aç (Pro)",
+    "quickLogTitle": "Hızlı Manuel Kayıt",
+    "logHistoryTitle": "Son Aktiviteler",
+    "noLogsYet": "Henüz kayıt yok. Bugün butonuna dokun veya Odak Zamanlayıcıyı başlat.",
+    "deleteConfirmTitle": "Alışkanlık Silinsin mi?",
+    "deleteConfirmBody": "Bu alışkanlık ve tüm geçmiş kayıtları kalıcı olarak silinir.",
+    "startFocus": "Odak Zamanlayıcı",
+    "weeklyProgress": "Bu hafta {{done}}/{{target}}"
+  },
+  "planner": {
+    "title": "Günlük Planlayıcı",
+    "addTask": "Görev Ekle",
+    "taskTitlePlaceholder": "Örn: API testlerini yaz",
+    "timeBlockLabel": "Zaman Bloğu (opsiyonel)",
+    "startTimePlaceholder": "09:00",
+    "endTimePlaceholder": "09:45",
+    "estimatedMinutesLabel": "Süre (dk)",
+    "priorityLabel": "Öncelik",
+    "priorities": {
+      "low": "Düşük",
+      "medium": "Orta",
+      "high": "Yüksek"
+    },
+    "linkHabit": "Alışkanlığa Bağla",
+    "noHabitLink": "Bağımsız Görev",
+    "comboActive": "{{multiplier}}x Günlük Kombo",
+    "comboHint": "1.25x XP için 3+ görev, 1.5x XP için 5+ görev tamamla",
+    "emptyTitle": "Gününü netlikle planla",
+    "emptySubtitle": "Görevleri alışkanlıklara bağla; tamamladığında ısı haritan otomatik parlasın.",
+    "completedCount": "{{done}}/{{total}} tamamlandı"
+  },
+  "focus": {
+    "title": "Odak Zamanlayıcı",
+    "pomodoro": "Pomodoro",
+    "stopwatch": "Kronometre",
+    "workMinutes": "Çalışma",
+    "breakMinutes": "Mola",
+    "start": "Odağı Başlat",
+    "pause": "Duraklat",
+    "resume": "Devam Et",
+    "finish": "Bitir ve Ödülü Al",
+    "abandon": "İptal Et",
+    "boost2x": "2x XP Güçlendirici",
+    "boostActive": "2x XP AKTİF",
+    "boostViaAd": "1 Video İzle (Ücretsiz 2x)",
+    "boostViaPotion": "2x İksir Kullan ({{count}})",
+    "boostViaPro": "Pro Ücretsiz 2x",
+    "backgroundSafe": "Zaman damgası aktif — uygulamayı kapatsan bile süre kaybolmaz.",
+    "sessionSummaryTitle": "Oturum Tamamlandı!",
+    "focusedDuration": "{{minutes}}dk odaklanıldı",
+    "startBreak": "{{minutes}}dk Mola Başlat",
+    "breakPhase": "Mola",
+    "workPhase": "Odak",
+    "breakDone": "Mola Bitti — Odağa Dön"
+  },
+  "gamification": {
+    "criticalFocus": "KRİTİK ODAK! 2x XP",
+    "levelUp": "Seviye Atladın!",
+    "habitReachedLevel": "{{habit}} Seviye {{level}} oldu",
+    "badgeUnlocked": "Rozet Açıldı!",
+    "phoenixTitle": "Anka Dönüşü!",
+    "phoenixBody": "Daha güçlü geri döndün. Serini yeniden ateşlemek için dönüş bonusun hazır.",
+    "dailyChest": "Günlük Sandık",
+    "dailyChestReady": "Günlük alışkanlık hedeflerinin %100'ü tamam! Sandığını aç.",
+    "claimChest": "Sandığı Aç",
+    "doubleWithAd": "Video ile 2'ye Katla",
+    "chestRewarded": "Kasana +{{coins}} Coin eklendi!",
+    "streakRescueTitle": "{{days}} günlük serini kurtar",
+    "streakRescueBody": "Dünü kaçırdın mı? 24 saat içinde Coin, Kalkan veya 1 Video ile kurtar.",
+    "rescueCoins": "100 Coin",
+    "rescueFreeze": "Kalkan Kullan ({{count}})",
+    "rescueAd": "1 Video",
+    "ranks": {
+      "Apprentice": "Çırak",
+      "Practitioner": "Uygulayıcı",
+      "Artisan": "Zanaatkâr",
+      "Master": "Usta",
+      "Legend": "Efsane"
+    }
+  },
+  "catalog": {
+    "palettes": {
+      "emerald_core": "Zümrüt Çekirdek",
+      "electric_indigo": "Elektrik İndigo",
+      "matrix_emerald": "Matrix Zümrüt",
+      "amber_gold": "Kehribar Altın",
+      "sakura_pink": "Sakura Pembe",
+      "cyberpunk_neon": "Siberpunk Neon",
+      "monochrome_ice": "Monokrom Buz"
+    },
+    "frames": {
+      "default": "Obsidyen Kenar",
+      "neon_pulse": "Neon Nabız",
+      "solar_flare": "Güneş Patlaması",
+      "obsidian_gold": "Obsidyen Altın",
+      "astral_prism": "Astral Prizma"
+    },
+    "sounds": {
+      "default": "Minimal Tık",
+      "mechanical_keyboard": "Mekanik Klavye",
+      "crystal_chime": "Kristal Çan",
+      "retro_8bit": "Retro 8-Bit",
+      "lofi_rain": "Lo-Fi Yağmur Ambiyansı"
+    },
+    "descriptions": {
+      "palette": "5 seviyeli parlayan ısı haritası renk teması aç.",
+      "frame": "Alışkanlık kartları için parlayan kenar çerçevesi.",
+      "sound": "Check-in ve oturumlar için özel dokunsal ses paketi."
+    },
+    "utilities": {
+      "streak_freeze_shield": {
+        "name": "Seri Dondurma Kalkanı",
+        "description": "Kaçırılan bir günde aktif serini bozulmadan korur."
+      },
+      "xp_potion_2x": {
+        "name": "2x XP İksiri (1 Oturum)",
+        "description": "Bir sonraki Odak Zamanlayıcı oturumunda kazanılan XP'yi ikiye katlar."
+      },
+      "extra_habit_slot_7d": {
+        "name": "7 Günlük Ek Alışkanlık Slotu",
+        "description": "Ücretsiz planda 7 gün boyunca 4. aktif alışkanlık slotu açar."
+      }
+    }
+  },
+  "badges": {
+    "streak_7": { "title": "7 Günlük Kıvılcım", "description": "7 günlük kesintisiz alışkanlık serisi yakala." },
+    "streak_30": { "title": "30 Günlük Çelik", "description": "30 günlük alışkanlık serisine ulaş." },
+    "streak_100": { "title": "Yüzüncü Gün", "description": "100 günlük alışkanlık serisine ulaş." },
+    "deep_work_10h": { "title": "Derin Dalış", "description": "Toplam 10 saat odak süresi kaydet." },
+    "deep_work_50h": { "title": "Akış Mimarı", "description": "Toplam 50 saat odak süresi kaydet." },
+    "deep_work_100h": { "title": "Odak Efsanesi", "description": "Toplam 100 saat odak süresi kaydet." },
+    "first_task": { "title": "İlk Plan", "description": "İlk planlı görevini tamamla." },
+    "combo_master_5": { "title": "Kombo Ustası", "description": "Tek günde 5 planlı görev tamamla." },
+    "perfect_week": { "title": "Kusursuz Hafta", "description": "7 gün üst üste günlük hedeflerini tuttur." },
+    "first_spark": { "title": "İlk Kare", "description": "İlk ısı haritası hücreni aydınlat." },
+    "rank_artisan": { "title": "Zanaatkâr Rütbesi", "description": "Herhangi bir alışkanlıkta Seviye 10'a ulaş." },
+    "night_owl": { "title": "Gece Kuşu", "description": "00:00 ile 04:00 arasında oturum tamamla." },
+    "early_bird": { "title": "Erkenci Kuş", "description": "05:00 ile 07:30 arasında oturum tamamla." },
+    "phoenix_comeback": { "title": "Anka Dönüşü", "description": "3+ kaçırılan günün ardından geri dön." },
+    "critical_striker": { "title": "Kritik Vuruşçu", "description": "5 kez Kritik Odak bonusu tetikle." }
+  },
+  "shop": {
+    "title": "Coin Mağazası",
+    "watchAdCoins": "Video İzle (+40 Coin)",
+    "dailyRemaining": "Bugün {{remaining}}/3 hak kaldı",
+    "limitDone": "Günlük limit doldu (0/3)",
+    "owned": "Sahip Olundu",
+    "equipped": "Aktif",
+    "equip": "Seç",
+    "buy": "Satın Al",
+    "insufficientCoins": "Yetersiz Coin",
+    "sections": {
+      "utilities": "Güçlendiriciler ve Kartlar",
+      "palettes": "Isı Haritası Paletleri",
+      "frames": "Kart Çerçeveleri",
+      "sounds": "Ses ve Haptik Paketleri"
+    },
+    "shieldsCount": "Kalkan: {{count}}",
+    "potionsCount": "2x İksir: {{count}}",
+    "previewSound": "Sesi dinle"
+  },
+  "stats": {
+    "title": "İstatistik ve Ustalık",
+    "totalFocus": "Toplam Odak",
+    "bestStreak": "En İyi Seri",
+    "totalSessions": "Check-In",
+    "weeklyReport": "Son 7 Gün",
+    "hourlyHeatmap": "Saatlik Verimlilik Haritası",
+    "peakHour": "Zirve Saat: {{hour}}:00",
+    "achievements": "Başarımlar ({{unlocked}}/15)",
+    "exportTitle": "Veri Dışa Aktarımı (Pro)",
+    "exportCsv": "CSV Dışa Aktar",
+    "exportJson": "JSON Dışa Aktar",
+    "proLockedHint": "UpToday Pro ile Aç",
+    "widgetPreviewTitle": "Ana Ekran ve Kilit Ekranı Widget'ları",
+    "widgetPreviewBody": "Canlı etkileşimli ısı haritası widget'ları Pro ile açılır.",
+    "languageLabel": "Dil",
+    "cloudSyncTitle": "Bulut Senkronizasyon (Pro)",
+    "cloudSyncBody": "Çoklu cihaz Supabase senkronizasyonu Pro planında hazırdır.",
+    "syncNow": "Şimdi Eşitle",
+    "syncPending": "{{count}} bekleyen değişiklik",
+    "lastSynced": "Son eşitleme: {{time}}",
+    "neverSynced": "Henüz eşitlenmedi"
+  },
+  "paywall": {
+    "title": "UpToday Pro'ya Yükselt",
+    "subtitle": "Sınırsız alışkanlık, premium temalar, detaylı analitik, dışa aktarım ve reklamsız güçlendiriciler.",
+    "monthly": "Aylık",
+    "annual": "Yıllık",
+    "lifetime": "Ömür Boyu",
+    "restore": "Satın Alımları Geri Yükle",
+    "cta": "Pro'yu Şimdi Aç",
+    "activeStatus": "UpToday Pro üyesisiniz",
+    "features": {
+      "habits": "Sınırsız aktif alışkanlık (Ücretsiz: 3)",
+      "themes": "Tüm premium ısı haritası paletleri, kart çerçeveleri ve ses paketleri",
+      "analytics": "Saatlik verimlilik haritası, haftalık raporlar ve CSV/JSON dışa aktarım",
+      "boosts": "2 Ücretsiz Seri Kalkanı + reklamsız 2x XP Odak güçlendirici",
+      "widgets": "Etkileşimli Ana Ekran / Kilit Ekranı widget'ları + Bulut Senkronizasyon"
+    }
+  },
+  "monthsShort": {
+    "0": "Oca",
+    "1": "Şub",
+    "2": "Mar",
+    "3": "Nis",
+    "4": "May",
+    "5": "Haz",
+    "6": "Tem",
+    "7": "Ağu",
+    "8": "Eyl",
+    "9": "Eki",
+    "10": "Kas",
+    "11": "Ara"
+  },
+  "weekdaysShort": {
+    "mon": "Pzt",
+    "wed": "Çar",
+    "fri": "Cum"
+  }
+}

@@ -1,0 +1,274 @@
+{
+  "app": {
+    "name": "UpToday",
+    "tagline": "Build momentum, one glowing square at a time.",
+    "loadingDb": "Preparing local workspace...",
+    "migrationError": "Database initialization failed"
+  },
+  "tabs": {
+    "habits": "Habits",
+    "planner": "Planner",
+    "shop": "Shop",
+    "stats": "Stats"
+  },
+  "common": {
+    "today": "Today",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "confirm": "Confirm",
+    "pro": "PRO",
+    "free": "FREE",
+    "coins": "Coins",
+    "xp": "XP",
+    "levelShort": "Lv. {{level}}",
+    "minutesShort": "{{count}}m",
+    "hoursMinutesShort": "{{hours}}h {{minutes}}m",
+    "daysPerWeek": "{{count}}d/wk",
+    "daily": "Daily",
+    "unlocked": "Unlocked",
+    "locked": "Locked"
+  },
+  "habits": {
+    "title": "Habits",
+    "emptyTitle": "Light up your first square",
+    "emptySubtitle": "Create a habit in seconds — no login required.",
+    "quickStartLabel": "1-Tap Starter Habits",
+    "createCta": "New Habit",
+    "editTitle": "Edit Habit",
+    "nameLabel": "Habit Name",
+    "namePlaceholder": "e.g., Coding, Reading, Workout",
+    "iconLabel": "Icon",
+    "paletteLabel": "Heatmap Palette",
+    "frameLabel": "Card Frame",
+    "dailyTargetLabel": "Daily Target (minutes)",
+    "weeklyTargetLabel": "Weekly Frequency",
+    "quickCheckIn": "Today",
+    "checkedIn": "Done",
+    "streak": "{{count}} day streak",
+    "limitReachedTitle": "Free habit limit reached ({{count}}/{{max}})",
+    "limitReachedBody": "Rent a 4th slot for 7 days with Coins or unlock unlimited habits with Pro.",
+    "rentSlotCta": "Rent 4th Slot (250 Coins)",
+    "upgradeProCta": "Unlock Unlimited (Pro)",
+    "quickLogTitle": "Quick Manual Log",
+    "logHistoryTitle": "Recent Activity",
+    "noLogsYet": "No sessions logged yet. Tap Today or launch the Focus Timer.",
+    "deleteConfirmTitle": "Delete Habit?",
+    "deleteConfirmBody": "This removes the habit and all its recorded logs permanently.",
+    "startFocus": "Focus Timer",
+    "weeklyProgress": "{{done}}/{{target}} this wk"
+  },
+  "planner": {
+    "title": "Daily Planner",
+    "addTask": "Add Task",
+    "taskTitlePlaceholder": "e.g., Write API tests",
+    "timeBlockLabel": "Time Block (optional)",
+    "startTimePlaceholder": "09:00",
+    "endTimePlaceholder": "09:45",
+    "estimatedMinutesLabel": "Duration (min)",
+    "priorityLabel": "Priority",
+    "priorities": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "linkHabit": "Link to Habit",
+    "noHabitLink": "None (Standalone Task)",
+    "comboActive": "{{multiplier}}x Daily Combo",
+    "comboHint": "Complete 3+ tasks for 1.25x XP, 5+ for 1.5x XP",
+    "emptyTitle": "Plan your day with precision",
+    "emptySubtitle": "Link tasks to habits to automatically illuminate your heatmaps when done.",
+    "completedCount": "{{done}}/{{total}} done"
+  },
+  "focus": {
+    "title": "Focus Timer",
+    "pomodoro": "Pomodoro",
+    "stopwatch": "Stopwatch",
+    "workMinutes": "Work",
+    "breakMinutes": "Break",
+    "start": "Start Focus",
+    "pause": "Pause",
+    "resume": "Resume",
+    "finish": "Finish & Claim",
+    "abandon": "Discard",
+    "boost2x": "2x XP Boost",
+    "boostActive": "2x XP ACTIVE",
+    "boostViaAd": "Watch 1 Video (Free 2x)",
+    "boostViaPotion": "Use 2x Potion ({{count}})",
+    "boostViaPro": "Pro Free 2x Boost",
+    "backgroundSafe": "Background timestamp active — closing the app won't lose progress.",
+    "sessionSummaryTitle": "Session Complete!",
+    "focusedDuration": "Focused {{minutes}}m",
+    "startBreak": "Start {{minutes}}m Break",
+    "breakPhase": "Break",
+    "workPhase": "Focus",
+    "breakDone": "Break Complete — Back to Focus"
+  },
+  "gamification": {
+    "criticalFocus": "CRITICAL FOCUS! 2x XP",
+    "levelUp": "Level Up!",
+    "habitReachedLevel": "{{habit}} reached Level {{level}}",
+    "badgeUnlocked": "Badge Unlocked!",
+    "phoenixTitle": "Phoenix Comeback!",
+    "phoenixBody": "Welcome back stronger. Here's a comeback boost to reignite your streak.",
+    "dailyChest": "Daily Chest",
+    "dailyChestReady": "100% of daily habit targets complete! Claim your chest.",
+    "claimChest": "Claim Chest",
+    "doubleWithAd": "Double with Video",
+    "chestRewarded": "+{{coins}} Coins added to your vault!",
+    "streakRescueTitle": "Save your {{days}}-day streak",
+    "streakRescueBody": "Missed yesterday? Rescue within 24h using Coins, Shield, or 1 Video.",
+    "rescueCoins": "100 Coins",
+    "rescueFreeze": "Use Shield ({{count}})",
+    "rescueAd": "1 Video",
+    "ranks": {
+      "Apprentice": "Apprentice",
+      "Practitioner": "Practitioner",
+      "Artisan": "Artisan",
+      "Master": "Master",
+      "Legend": "Legend"
+    }
+  },
+  "catalog": {
+    "palettes": {
+      "emerald_core": "Emerald Core",
+      "electric_indigo": "Electric Indigo",
+      "matrix_emerald": "Matrix Emerald",
+      "amber_gold": "Amber Gold",
+      "sakura_pink": "Sakura Pink",
+      "cyberpunk_neon": "Cyberpunk Neon",
+      "monochrome_ice": "Monochrome Ice"
+    },
+    "frames": {
+      "default": "Obsidian Edge",
+      "neon_pulse": "Neon Pulse",
+      "solar_flare": "Solar Flare",
+      "obsidian_gold": "Obsidian Gold",
+      "astral_prism": "Astral Prism"
+    },
+    "sounds": {
+      "default": "Minimal Click",
+      "mechanical_keyboard": "Mechanical Keyboard",
+      "crystal_chime": "Crystal Chime",
+      "retro_8bit": "Retro 8-Bit",
+      "lofi_rain": "Lo-Fi Rain Ambience"
+    },
+    "descriptions": {
+      "palette": "Unlock a glowing 5-level heatmap color theme.",
+      "frame": "Subtle glowing border accent for your habit cards.",
+      "sound": "Custom tactile audio cue pack for check-ins and sessions."
+    },
+    "utilities": {
+      "streak_freeze_shield": {
+        "name": "Streak Freeze Shield",
+        "description": "Protects one missed day without breaking your active streak."
+      },
+      "xp_potion_2x": {
+        "name": "2x XP Potion (1 Session)",
+        "description": "Doubles all XP earned in your next Focus Timer session."
+      },
+      "extra_habit_slot_7d": {
+        "name": "7-Day Extra Habit Slot Pass",
+        "description": "Unlocks a 4th active habit slot for 7 days on the Free tier."
+      }
+    }
+  },
+  "badges": {
+    "streak_7": { "title": "7-Day Spark", "description": "Hold a 7-day habit streak." },
+    "streak_30": { "title": "30-Day Iron", "description": "Hold a 30-day habit streak." },
+    "streak_100": { "title": "Centurion", "description": "Hold a 100-day habit streak." },
+    "deep_work_10h": { "title": "Deep Diver", "description": "Log 10 total hours of focus." },
+    "deep_work_50h": { "title": "Flow Architect", "description": "Log 50 total hours of focus." },
+    "deep_work_100h": { "title": "Focus Legend", "description": "Log 100 total hours of focus." },
+    "first_task": { "title": "First Blueprint", "description": "Complete your first planned task." },
+    "combo_master_5": { "title": "Combo Master", "description": "Complete 5 planned tasks in a single day." },
+    "perfect_week": { "title": "Perfect Week", "description": "Hit daily targets 7 days in a row." },
+    "first_spark": { "title": "First Square", "description": "Light up your very first heatmap cell." },
+    "rank_artisan": { "title": "Artisan Craft", "description": "Reach Level 10 on any habit." },
+    "night_owl": { "title": "Night Owl", "description": "Complete a session between 00:00 and 04:00." },
+    "early_bird": { "title": "Early Bird", "description": "Complete a session between 05:00 and 07:30." },
+    "phoenix_comeback": { "title": "Phoenix Comeback", "description": "Return stronger after 3+ missed days." },
+    "critical_striker": { "title": "Critical Striker", "description": "Trigger 5 Critical Focus hits." }
+  },
+  "shop": {
+    "title": "Coin Shop",
+    "watchAdCoins": "Watch Video (+40 Coins)",
+    "dailyRemaining": "{{remaining}}/3 left today",
+    "limitDone": "Daily limit reached (0/3)",
+    "owned": "Owned",
+    "equipped": "Active",
+    "equip": "Equip",
+    "buy": "Buy",
+    "insufficientCoins": "Not enough Coins",
+    "sections": {
+      "utilities": "Power-Ups & Passes",
+      "palettes": "Heatmap Palettes",
+      "frames": "Card Frames",
+      "sounds": "Audio & Haptic Packs"
+    },
+    "shieldsCount": "Shields: {{count}}",
+    "potionsCount": "2x Potions: {{count}}",
+    "previewSound": "Preview sound"
+  },
+  "stats": {
+    "title": "Stats & Mastery",
+    "totalFocus": "Total Focus",
+    "bestStreak": "Best Streak",
+    "totalSessions": "Check-Ins",
+    "weeklyReport": "Last 7 Days",
+    "hourlyHeatmap": "Hourly Productivity Heatmap",
+    "peakHour": "Peak Hour: {{hour}}:00",
+    "achievements": "Achievements ({{unlocked}}/15)",
+    "exportTitle": "Data Export (Pro)",
+    "exportCsv": "Export CSV",
+    "exportJson": "Export JSON",
+    "proLockedHint": "Unlock with UpToday Pro",
+    "widgetPreviewTitle": "Home & Lock Screen Widgets",
+    "widgetPreviewBody": "Live interactive heatmap widgets unlock with Pro.",
+    "languageLabel": "Language",
+    "cloudSyncTitle": "Cloud Sync (Pro)",
+    "cloudSyncBody": "Multi-device Supabase sync ready in Pro tier.",
+    "syncNow": "Sync Now",
+    "syncPending": "{{count}} pending changes",
+    "lastSynced": "Last synced: {{time}}",
+    "neverSynced": "Not synced yet"
+  },
+  "paywall": {
+    "title": "Upgrade to UpToday Pro",
+    "subtitle": "Unlimited habits, premium themes, analytics, export & ad-free boosts.",
+    "monthly": "Monthly",
+    "annual": "Annual",
+    "lifetime": "Lifetime",
+    "restore": "Restore Purchases",
+    "cta": "Unlock Pro Now",
+    "activeStatus": "You are an UpToday Pro member",
+    "features": {
+      "habits": "Unlimited active habits (Free: 3)",
+      "themes": "All premium heatmap palettes, card frames & sound packs",
+      "analytics": "Hourly productivity heatmap, weekly reports & CSV/JSON export",
+      "boosts": "2 Free Streak Freezes + ad-free 2x XP Focus boosts",
+      "widgets": "Interactive Home & Lock Screen widgets + Cloud Sync"
+    }
+  },
+  "monthsShort": {
+    "0": "Jan",
+    "1": "Feb",
+    "2": "Mar",
+    "3": "Apr",
+    "4": "May",
+    "5": "Jun",
+    "6": "Jul",
+    "7": "Aug",
+    "8": "Sep",
+    "9": "Oct",
+    "10": "Nov",
+    "11": "Dec"
+  },
+  "weekdaysShort": {
+    "mon": "Mon",
+    "wed": "Wed",
+    "fri": "Fri"
+  }
+}
