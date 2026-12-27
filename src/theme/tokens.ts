@@ -1,170 +1,67 @@
-export const colors = {
-  // Obsidian / Charcoal Surfaces
-  bg: '#0B0D10',
-  surface: '#14171D',
-  surfaceElevated: '#1A1F28',
-  surfacePressed: '#1F2530',
-  border: '#222730',
-  borderStrong: '#2F3744',
+export type ThemeId =
+  | 'obsidian_telemetry'
+  | 'phosphor_amber'
+  | 'nordic_ice'
+  | 'monochrome_terminal';
 
-  // Typography
-  textPrimary: '#F3F6FA',
-  textSecondary: '#9AA4B2',
-  textMuted: '#636D7D',
-  textInverse: '#0B0D10',
+export type CellShape = 'squircle' | 'dot' | 'capsule';
 
-  // Semantic Accents
-  accent: '#22C55E',
-  accentMuted: 'rgba(34, 197, 94, 0.16)',
-  xp: '#38BDF8',
-  xpMuted: 'rgba(56, 189, 248, 0.16)',
-  coin: '#F59E0B',
-  coinMuted: 'rgba(245, 158, 11, 0.16)',
-  streak: '#FB923C',
-  streakMuted: 'rgba(251, 146, 60, 0.16)',
-  critical: '#E879F9',
-  criticalMuted: 'rgba(232, 121, 249, 0.18)',
-  danger: '#EF4444',
-  dangerMuted: 'rgba(239, 68, 68, 0.16)',
-  proGold: '#FBBF24',
+export type ShareCardThemeId = 'obsidian' | 'carbon' | 'chalk';
 
-  // Heatmap Indicators
-  heatmapEmpty: '#1B2029',
-  heatmapTodayRing: '#FFFFFF',
-  overlay: 'rgba(5, 7, 10, 0.78)',
-} as const;
-
-export type HeatmapLevels = readonly [string, string, string, string, string];
-
-export interface HeatmapPaletteToken {
-  id: string;
-  tier: 'free' | 'shop';
-  priceCoins: number;
-  levels: HeatmapLevels;
-  glow: string;
+export interface ThemePalette {
+  id: ThemeId;
+  canvas: string;
+  surface: string;
+  recessed: string;
+  active: string;
+  border: string;
+  borderSubtle: string;
+  textPrimary: string;
+  textSecondary: string;
+  emptyCell: string;
   accent: string;
+  cyan: string;
+  coral: string;
+  amber: string;
+  coin: string;
+  onAccent: string;
+  tintMint: string;
+  tintCyan: string;
+  tintCoral: string;
+  tintAmber: string;
 }
 
-export const heatmapPalettes = {
-  // Free (2 Default)
-  emerald_core: {
-    id: 'emerald_core',
-    tier: 'free',
-    priceCoins: 0,
-    levels: ['#1B2029', '#134E2E', '#168043', '#22C55E', '#4ADE80'],
-    glow: 'rgba(74, 222, 128, 0.35)',
-    accent: '#22C55E',
-  },
-  electric_indigo: {
-    id: 'electric_indigo',
-    tier: 'free',
-    priceCoins: 0,
-    levels: ['#1B2029', '#1E2A5E', '#3144A8', '#4F6EF7', '#819DFF'],
-    glow: 'rgba(129, 157, 255, 0.35)',
-    accent: '#4F6EF7',
-  },
-  // Coin Shop / Pro (5 Premium)
-  matrix_emerald: {
-    id: 'matrix_emerald',
-    tier: 'shop',
-    priceCoins: 150,
-    levels: ['#1B2029', '#0A3D24', '#0F7A43', '#00D26A', '#6BFFB0'],
-    glow: 'rgba(0, 210, 106, 0.42)',
-    accent: '#00D26A',
-  },
-  amber_gold: {
-    id: 'amber_gold',
-    tier: 'shop',
-    priceCoins: 200,
-    levels: ['#1B2029', '#52320B', '#9A5B13', '#F59E0B', '#FCD34D'],
-    glow: 'rgba(252, 211, 77, 0.38)',
-    accent: '#F59E0B',
-  },
-  sakura_pink: {
-    id: 'sakura_pink',
-    tier: 'shop',
-    priceCoins: 200,
-    levels: ['#1B2029', '#5A1B3C', '#9D2B67', '#EC4899', '#F9A8D4'],
-    glow: 'rgba(249, 168, 212, 0.38)',
-    accent: '#EC4899',
-  },
-  cyberpunk_neon: {
-    id: 'cyberpunk_neon',
-    tier: 'shop',
-    priceCoins: 300,
-    levels: ['#1B2029', '#3B1259', '#7E22CE', '#D946EF', '#22D3EE'],
-    glow: 'rgba(34, 211, 238, 0.45)',
-    accent: '#D946EF',
-  },
-  monochrome_ice: {
-    id: 'monochrome_ice',
-    tier: 'shop',
-    priceCoins: 350,
-    levels: ['#1B2029', '#2E3A4D', '#526782', '#94B2D6', '#E2F1FF'],
-    glow: 'rgba(226, 241, 255, 0.35)',
-    accent: '#94B2D6',
-  },
-} as const satisfies Record<string, HeatmapPaletteToken>;
-
-export type HeatmapPaletteId = keyof typeof heatmapPalettes;
-
-export interface CardFrameToken {
+export interface MatrixInkColor {
   id: string;
-  tier: 'free' | 'shop';
-  borderColor: string;
-  glowColor: string;
-  priceCoins: number;
+  name: string;
+  hex: string;
 }
 
-export const cardFrames = {
-  default: {
-    id: 'default',
-    tier: 'free',
-    borderColor: '#222730',
-    glowColor: 'transparent',
-    priceCoins: 0,
-  },
-  neon_pulse: {
-    id: 'neon_pulse',
-    tier: 'shop',
-    borderColor: '#22D3EE',
-    glowColor: 'rgba(34, 211, 238, 0.22)',
-    priceCoins: 250,
-  },
-  solar_flare: {
-    id: 'solar_flare',
-    tier: 'shop',
-    borderColor: '#FB923C',
-    glowColor: 'rgba(251, 146, 60, 0.24)',
-    priceCoins: 300,
-  },
-  obsidian_gold: {
-    id: 'obsidian_gold',
-    tier: 'shop',
-    borderColor: '#F59E0B',
-    glowColor: 'rgba(245, 158, 11, 0.26)',
-    priceCoins: 400,
-  },
-  astral_prism: {
-    id: 'astral_prism',
-    tier: 'shop',
-    borderColor: '#C084FC',
-    glowColor: 'rgba(192, 132, 252, 0.28)',
-    priceCoins: 500,
-  },
-} as const satisfies Record<string, CardFrameToken>;
+// 14 unique ink swatches matching screen 02 HTML verbatim (zero duplicate blues)
+export const MATRIX_INK_COLORS: readonly MatrixInkColor[] = [
+  { id: 'mint', name: 'Electric Mint', hex: '#2EE59D' },
+  { id: 'cyan', name: 'Signal Cyan', hex: '#22D3EE' },
+  { id: 'cobalt', name: 'Cobalt', hex: '#4D8DFF' },
+  { id: 'sage', name: 'Muted Sage', hex: '#7FB08A' },
+  { id: 'amber', name: 'Volt Amber', hex: '#FFB020' },
+  { id: 'coral', name: 'Laser Coral', hex: '#FF5468' },
+  { id: 'violet', name: 'Violet', hex: '#A855F7' },
+  { id: 'rust', name: 'Crimson Rust', hex: '#C2410C' },
+  { id: 'teal', name: 'Teal', hex: '#14B8A6' },
+  { id: 'lime', name: 'Lime', hex: '#84CC16' },
+  { id: 'orange', name: 'Orange', hex: '#F97316' },
+  { id: 'rose', name: 'Rose', hex: '#EC4899' },
+  { id: 'steel', name: 'Steel', hex: '#7E8494' },
+  { id: 'chalk', name: 'Chalk', hex: '#EFEFE9' },
+] as const;
 
-export type CardFrameId = keyof typeof cardFrames;
-
-export const rankAccentColors = {
-  Apprentice: '#9AA4B2',
-  Practitioner: '#38BDF8',
-  Artisan: '#22C55E',
-  Master: '#F59E0B',
-  Legend: '#E879F9',
+export const SIGNALS = {
+  mint: '#2EE59D',
+  cyan: '#22D3EE',
+  coral: '#FF5468',
+  amber: '#FFB020',
+  coin: '#F5C451',
 } as const;
-
-export type HabitRankName = keyof typeof rankAccentColors;
 
 export const spacing = {
   xxs: 4,
@@ -173,71 +70,93 @@ export const spacing = {
   md: 16,
   lg: 20,
   xl: 24,
-  xxl: 32,
 } as const;
 
 export const radii = {
-  xs: 4,
   cell: 3,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
+  well: 6,
+  card: 10,
   pill: 999,
+} as const;
+
+export const fontFamilies = {
+  sansMedium: 'PlusJakartaSans_500Medium',
+  sansSemiBold: 'PlusJakartaSans_600SemiBold',
+  sansBold: 'PlusJakartaSans_700Bold',
+  monoRegular: 'JetBrainsMono_400Regular',
+  monoMedium: 'JetBrainsMono_500Medium',
+  monoSemiBold: 'JetBrainsMono_600SemiBold',
+  monoBold: 'JetBrainsMono_700Bold',
 } as const;
 
 export const typography = {
   display: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '700' as const,
-    letterSpacing: -0.6,
-  },
-  h1: {
+    fontFamily: fontFamilies.sansBold,
     fontSize: 22,
     lineHeight: 28,
-    fontWeight: '700' as const,
     letterSpacing: -0.4,
   },
-  h2: {
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: '600' as const,
-    letterSpacing: -0.2,
+  title: {
+    fontFamily: fontFamilies.sansBold,
+    fontSize: 18,
+    lineHeight: 24,
+    letterSpacing: -0.25,
+  },
+  heading: {
+    fontFamily: fontFamilies.sansSemiBold,
+    fontSize: 15,
+    lineHeight: 20,
+    letterSpacing: -0.1,
   },
   body: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '400' as const,
+    fontFamily: fontFamilies.sansMedium,
+    fontSize: 13.5,
+    lineHeight: 19,
   },
-  bodyMedium: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '500' as const,
-  },
-  caption: {
+  bodySmall: {
+    fontFamily: fontFamilies.sansMedium,
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: '500' as const,
   },
-  micro: {
-    fontSize: 10,
-    lineHeight: 13,
-    fontWeight: '600' as const,
-    letterSpacing: 0.4,
+  label: {
+    fontFamily: fontFamilies.monoMedium,
+    fontSize: 10.5,
+    lineHeight: 14,
+    letterSpacing: 0.9,
+    fontVariant: ['tabular-nums' as const],
   },
-  monoStat: {
-    fontSize: 13,
+  monoBig: {
+    fontFamily: fontFamilies.monoBold,
+    fontSize: 22,
+    lineHeight: 26,
+    letterSpacing: -0.3,
+    fontVariant: ['tabular-nums' as const],
+  },
+  monoMedium: {
+    fontFamily: fontFamilies.monoSemiBold,
+    fontSize: 14,
     lineHeight: 18,
-    fontWeight: '600' as const,
+    fontVariant: ['tabular-nums' as const],
+  },
+  monoSmall: {
+    fontFamily: fontFamilies.monoMedium,
+    fontSize: 11.5,
+    lineHeight: 15,
     fontVariant: ['tabular-nums' as const],
   },
 } as const;
 
-export const heatmapMetrics = {
-  rows: 7,
-  columns: 53,
-  cellSize: 10,
-  cellGap: 3,
-  cornerRadius: 2.5,
-} as const;
+export function hexToRgba(hex: string, alpha: number): string {
+  const clamped = Math.max(0, Math.min(1, alpha));
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) {
+    return `rgba(46, 229, 157, ${clamped})`;
+  }
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
+    return `rgba(46, 229, 157, ${clamped})`;
+  }
+  return `rgba(${r}, ${g}, ${b}, ${clamped})`;
+}

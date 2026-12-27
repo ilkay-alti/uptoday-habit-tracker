@@ -1,0 +1,622 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Obsidian Telemetry — 13 Share Story Card</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <style>/* Obsidian Telemetry — Controlled Neon Design System (90/8/2 Rule) */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:root {
+  --bg-canvas: #0E0F12;
+  --bg-card: #16181D;
+  --bg-well: #101216;
+  --bg-active: #20232B;
+  --border-hairline: #242730;
+  --ink-chalk: #EFEFE9;
+  --ink-steel: #7E8494;
+  --led-empty: #1E2129;
+
+  --neon-mint: #2EE59D;
+  --neon-cyan: #22D3EE;
+  --neon-coral: #FF5468;
+  --neon-amber: #FFB020;
+
+  --radius-card: 10px;
+  --radius-well: 6px;
+  --radius-cell: 3px;
+
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+html, body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-chalk);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 884px;
+  display: flex;
+  justify-content: center;
+  background-color: var(--bg-canvas);
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 393px;
+  min-height: 884px;
+  background-color: var(--bg-canvas);
+  border-left: 1px solid #1A1C22;
+  border-right: 1px solid #1A1C22;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-mint { color: var(--neon-mint); }
+.text-cyan { color: var(--neon-cyan); }
+.text-coral { color: var(--neon-coral); }
+.text-amber { color: var(--neon-amber); }
+.text-steel { color: var(--ink-steel); }
+.text-chalk { color: var(--ink-chalk); }
+
+/* Cards & Wells */
+.t-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  padding: 14px;
+}
+
+.t-well {
+  background-color: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  padding: 10px;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-steel);
+}
+
+/* Shared 14-week LED Matrix (14 cols x 7 rows = 98 cells) */
+.led-grid-14 {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+}
+
+.led-cell {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-cell);
+  background-color: var(--led-empty);
+  border: 1px solid transparent;
+  position: relative;
+}
+
+.led-cell.is-freeze {
+  background-color: var(--bg-card);
+  border-color: var(--neon-amber);
+}
+
+.led-cell.is-miss-dot::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--ink-steel);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Hardware Toggle */
+.hw-toggle {
+  appearance: none;
+  width: 38px;
+  height: 22px;
+  background-color: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.hw-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background-color: var(--ink-steel);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.hw-toggle.is-on-mint {
+  border-color: var(--neon-mint);
+  background-color: rgba(46, 229, 157, 0.10);
+}
+.hw-toggle.is-on-mint::after {
+  transform: translateX(16px);
+  background-color: var(--neon-mint);
+}
+
+.hw-toggle.is-on-cyan {
+  border-color: var(--neon-cyan);
+  background-color: rgba(34, 211, 238, 0.10);
+}
+.hw-toggle.is-on-cyan::after {
+  transform: translateX(16px);
+  background-color: var(--neon-cyan);
+}
+
+.hw-toggle.is-on-amber {
+  border-color: var(--neon-amber);
+  background-color: rgba(255, 176, 32, 0.10);
+}
+.hw-toggle.is-on-amber::after {
+  transform: translateX(16px);
+  background-color: var(--neon-amber);
+}
+
+.hw-toggle.is-on-coral {
+  border-color: var(--neon-coral);
+  background-color: rgba(255, 84, 104, 0.10);
+}
+.hw-toggle.is-on-coral::after {
+  transform: translateX(16px);
+  background-color: var(--neon-coral);
+}
+
+/* Pixel-Identical Bottom Navigation Bar (Screens 1, 6, 7) */
+.bottom-nav {
+  margin-top: auto;
+  width: 100%;
+  background-color: var(--bg-canvas);
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 18px;
+  z-index: 30;
+}
+
+.nav-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: 1;
+  gap: 8px;
+  margin-right: 12px;
+}
+
+.nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--ink-steel);
+  position: relative;
+  padding: 2px 0;
+}
+
+.nav-tab.is-active {
+  color: var(--ink-chalk);
+}
+
+.nav-tab svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-tab-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.nav-active-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--neon-mint);
+  margin-top: 1px;
+}
+
+.nav-add-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-well);
+  background-color: var(--ink-chalk);
+  color: var(--bg-canvas);
+  border: 1px solid var(--ink-chalk);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.nav-add-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+/* Sheet Header (Screens 2, 3, 4) */
+.sheet-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
+}
+
+.sheet-cancel {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--ink-steel);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sheet-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-chalk);
+  letter-spacing: -0.01em;
+}
+
+.sheet-save {
+  appearance: none;
+  background-color: var(--neon-mint);
+  color: #071911;
+  border: 1px solid var(--neon-mint);
+  border-radius: var(--radius-well);
+  padding: 6px 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.templates-strip {
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
+}
+
+.templates-strip a,
+.templates-strip button {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--ink-steel);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+/* Form Inputs */
+.t-input {
+  width: 100%;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  padding: 9px 11px;
+  color: var(--ink-chalk);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  outline: none;
+}
+
+.t-input:focus {
+  border-color: var(--neon-mint);
+}
+
+/* Dedicated Bottom Action Footer */
+.sticky-cta-bar {
+  margin-top: auto;
+  width: 100%;
+  background-color: var(--bg-canvas);
+  border-top: 1px solid var(--border-hairline);
+  padding: 12px 16px 20px;
+  z-index: 25;
+}
+
+.cta-btn {
+  appearance: none;
+  width: 100%;
+  border-radius: var(--radius-well);
+  padding: 12px 16px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.cta-mint {
+  background-color: var(--neon-mint);
+  color: #071911;
+}
+
+.cta-cyan {
+  background-color: var(--neon-cyan);
+  color: #06181C;
+}
+
+.cta-coral {
+  background-color: var(--neon-coral);
+  color: #1F060A;
+}
+</style>
+  <style>
+    .story-stage {
+      flex: 1;
+      padding: 18px 20px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    /* 9:16 Vertical Preview Card */
+    .story-card {
+      width: 280px;
+      aspect-ratio: 9 / 16;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: var(--ink-chalk);
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .story-card.theme-carbon {
+      background-color: #16181D;
+      border-color: #2E323D;
+    }
+    .story-card.theme-chalk {
+      background-color: #EFEFE9;
+      border-color: #D4D4CC;
+      color: #121316;
+    }
+    .story-card.theme-chalk .story-muted {
+      color: #5E626E;
+    }
+    .story-card.theme-chalk .story-pill {
+      background-color: #E3E3DC;
+      border-color: #CECEC6;
+      color: #121316;
+    }
+    .story-card.theme-chalk .y-cell-empty {
+      background-color: #DCDCD4;
+    }
+    .story-card.theme-chalk .story-mint {
+      color: #0E9F6E;
+    }
+
+    .story-kicker {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--ink-steel);
+    }
+    .story-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 10px;
+    }
+    .story-big {
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .story-sub {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--neon-mint);
+    }
+
+    /* Dense 52-Week Heatmap Centerpiece */
+    .story-matrix-wrap {
+      margin: 14px 0;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background-color: rgba(16, 18, 22, 0.55);
+    }
+    .story-card.theme-chalk .story-matrix-wrap {
+      background-color: #E5E5DE;
+      border-color: #D2D2CA;
+    }
+    .story-year-grid {
+      display: grid;
+      grid-template-columns: repeat(26, 1fr);
+      grid-template-rows: repeat(7, 1fr);
+      grid-auto-flow: column;
+      gap: 2.5px;
+    }
+    .y-cell {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 1.5px;
+      background-color: var(--led-empty);
+    }
+
+    .story-pill {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-well);
+      padding: 9px 10px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--ink-chalk);
+    }
+    .story-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-steel);
+      padding-top: 8px;
+    }
+
+    /* Theme Toggles */
+    .theme-pills {
+      display: inline-flex;
+      gap: 8px;
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-well);
+      padding: 4px;
+    }
+    .theme-pill {
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-steel);
+      cursor: pointer;
+    }
+    .theme-pill.is-active {
+      background-color: var(--bg-card);
+      border-color: var(--border-hairline);
+      color: var(--ink-chalk);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="sheet-top-bar">
+      <span class="sheet-title">Share Card</span>
+      <a class="sheet-cancel" href="./06-InsightsPatterns.html" style="color:var(--neon-mint);font-weight:600;">Done</a>
+    </header>
+
+    <main class="story-stage">
+      <article class="story-card" id="storyCard" aria-label="2026 PulseGrid Wrapped Preview">
+        <div>
+          <div class="story-kicker story-muted">2026 PULSEGRID WRAPPED</div>
+          <div class="story-stats">
+            <div class="story-big">312 Active Days</div>
+            <div class="story-sub story-mint">84% Consistency</div>
+          </div>
+        </div>
+
+        <div class="story-matrix-wrap">
+          <div class="story-year-grid" id="storyGrid"></div>
+        </div>
+
+        <div>
+          <div class="story-pill">Deep Coding · 142h · 29d best streak</div>
+          <div class="story-footer story-muted">
+            <span>pulsegrid.app</span>
+            <span>OFFLINE-FIRST</span>
+          </div>
+        </div>
+      </article>
+
+      <div class="theme-pills" role="group" aria-label="Card theme">
+        <button type="button" class="theme-pill is-active" data-theme="obsidian">Obsidian</button>
+        <button type="button" class="theme-pill" data-theme="carbon">Carbon</button>
+        <button type="button" class="theme-pill" data-theme="chalk">Chalk</button>
+      </div>
+    </main>
+
+    <footer class="sticky-cta-bar">
+      <button type="button" class="cta-btn cta-mint">Save / Share Story</button>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const grid = document.getElementById('storyGrid');
+      const opacities = [null, '0.28', '0.62', '1'];
+      for (let i = 0; i < 182; i++) {
+        const cell = document.createElement('div');
+        const level = ((i * 7 + (i % 5) * 3) % 11 === 0) ? 0 : (((i * 3 + 2) % 3) + 1);
+        if (level === 0) {
+          cell.className = 'y-cell y-cell-empty';
+        } else {
+          cell.className = 'y-cell';
+          cell.style.backgroundColor = '#2EE59D';
+          cell.style.opacity = opacities[level];
+        }
+        grid.appendChild(cell);
+      }
+
+      const card = document.getElementById('storyCard');
+      document.querySelectorAll('.theme-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.theme-pill').forEach((b) => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          card.classList.remove('theme-carbon', 'theme-chalk');
+          if (btn.dataset.theme === 'carbon') card.classList.add('theme-carbon');
+          if (btn.dataset.theme === 'chalk') card.classList.add('theme-chalk');
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

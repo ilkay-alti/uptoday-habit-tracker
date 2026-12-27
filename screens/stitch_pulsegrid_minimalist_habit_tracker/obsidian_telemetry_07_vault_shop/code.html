@@ -1,0 +1,695 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Obsidian Telemetry — 07 Vault &amp; Shop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <style>/* Obsidian Telemetry — Controlled Neon Design System (90/8/2 Rule) */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:root {
+  --bg-canvas: #0E0F12;
+  --bg-card: #16181D;
+  --bg-well: #101216;
+  --bg-active: #20232B;
+  --border-hairline: #242730;
+  --ink-chalk: #EFEFE9;
+  --ink-steel: #7E8494;
+  --led-empty: #1E2129;
+
+  --neon-mint: #2EE59D;
+  --neon-cyan: #22D3EE;
+  --neon-coral: #FF5468;
+  --neon-amber: #FFB020;
+
+  --radius-card: 10px;
+  --radius-well: 6px;
+  --radius-cell: 3px;
+
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+html, body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-chalk);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 884px;
+  display: flex;
+  justify-content: center;
+  background-color: var(--bg-canvas);
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 393px;
+  min-height: 884px;
+  background-color: var(--bg-canvas);
+  border-left: 1px solid #1A1C22;
+  border-right: 1px solid #1A1C22;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-mint { color: var(--neon-mint); }
+.text-cyan { color: var(--neon-cyan); }
+.text-coral { color: var(--neon-coral); }
+.text-amber { color: var(--neon-amber); }
+.text-steel { color: var(--ink-steel); }
+.text-chalk { color: var(--ink-chalk); }
+
+/* Cards & Wells */
+.t-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  padding: 14px;
+}
+
+.t-well {
+  background-color: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  padding: 10px;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-steel);
+}
+
+/* Shared 14-week LED Matrix (14 cols x 7 rows = 98 cells) */
+.led-grid-14 {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+}
+
+.led-cell {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-cell);
+  background-color: var(--led-empty);
+  border: 1px solid transparent;
+  position: relative;
+}
+
+.led-cell.is-freeze {
+  background-color: var(--bg-card);
+  border-color: var(--neon-amber);
+}
+
+.led-cell.is-miss-dot::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--ink-steel);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Hardware Toggle */
+.hw-toggle {
+  appearance: none;
+  width: 38px;
+  height: 22px;
+  background-color: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.hw-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background-color: var(--ink-steel);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.hw-toggle.is-on-mint {
+  border-color: var(--neon-mint);
+  background-color: rgba(46, 229, 157, 0.10);
+}
+.hw-toggle.is-on-mint::after {
+  transform: translateX(16px);
+  background-color: var(--neon-mint);
+}
+
+.hw-toggle.is-on-cyan {
+  border-color: var(--neon-cyan);
+  background-color: rgba(34, 211, 238, 0.10);
+}
+.hw-toggle.is-on-cyan::after {
+  transform: translateX(16px);
+  background-color: var(--neon-cyan);
+}
+
+.hw-toggle.is-on-amber {
+  border-color: var(--neon-amber);
+  background-color: rgba(255, 176, 32, 0.10);
+}
+.hw-toggle.is-on-amber::after {
+  transform: translateX(16px);
+  background-color: var(--neon-amber);
+}
+
+.hw-toggle.is-on-coral {
+  border-color: var(--neon-coral);
+  background-color: rgba(255, 84, 104, 0.10);
+}
+.hw-toggle.is-on-coral::after {
+  transform: translateX(16px);
+  background-color: var(--neon-coral);
+}
+
+/* Pixel-Identical Bottom Navigation Bar (Screens 1, 6, 7) */
+.bottom-nav {
+  margin-top: auto;
+  width: 100%;
+  background-color: var(--bg-canvas);
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 18px;
+  z-index: 30;
+}
+
+.nav-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: 1;
+  gap: 8px;
+  margin-right: 12px;
+}
+
+.nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--ink-steel);
+  position: relative;
+  padding: 2px 0;
+}
+
+.nav-tab.is-active {
+  color: var(--ink-chalk);
+}
+
+.nav-tab svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-tab-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.nav-active-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--neon-mint);
+  margin-top: 1px;
+}
+
+.nav-add-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-well);
+  background-color: var(--ink-chalk);
+  color: var(--bg-canvas);
+  border: 1px solid var(--ink-chalk);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.nav-add-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+/* Sheet Header (Screens 2, 3, 4) */
+.sheet-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
+}
+
+.sheet-cancel {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--ink-steel);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sheet-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-chalk);
+  letter-spacing: -0.01em;
+}
+
+.sheet-save {
+  appearance: none;
+  background-color: var(--neon-mint);
+  color: #071911;
+  border: 1px solid var(--neon-mint);
+  border-radius: var(--radius-well);
+  padding: 6px 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.templates-strip {
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
+}
+
+.templates-strip a,
+.templates-strip button {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--ink-steel);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+/* Form Inputs */
+.t-input {
+  width: 100%;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  padding: 9px 11px;
+  color: var(--ink-chalk);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  outline: none;
+}
+
+.t-input:focus {
+  border-color: var(--neon-mint);
+}
+
+/* Dedicated Bottom Action Footer */
+.sticky-cta-bar {
+  margin-top: auto;
+  width: 100%;
+  background-color: var(--bg-canvas);
+  border-top: 1px solid var(--border-hairline);
+  padding: 12px 16px 20px;
+  z-index: 25;
+}
+
+.cta-btn {
+  appearance: none;
+  width: 100%;
+  border-radius: var(--radius-well);
+  padding: 12px 16px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.cta-mint {
+  background-color: var(--neon-mint);
+  color: #071911;
+}
+
+.cta-cyan {
+  background-color: var(--neon-cyan);
+  color: #06181C;
+}
+
+.cta-coral {
+  background-color: var(--neon-coral);
+  color: #1F060A;
+}
+</style>
+  <style>
+    .vault-header {
+      padding: 18px 16px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .gear-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-well);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-steel);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+    .gear-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      fill: none;
+    }
+    .vault-body {
+      flex: 1;
+      padding: 14px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .xp-track {
+      width: 100%;
+      height: 3px;
+      background-color: var(--led-empty);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .xp-fill {
+      width: 64.6%;
+      height: 100%;
+      background-color: var(--neon-mint);
+    }
+
+    .ad-strip {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-left: 2px solid var(--neon-amber);
+      border-radius: var(--radius-well);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .watch-btn {
+      appearance: none;
+      background-color: var(--bg-well);
+      border: 1px solid var(--neon-amber);
+      border-radius: 4px;
+      padding: 5px 9px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--neon-amber);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .shop-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .shop-preview {
+      height: 36px;
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-well);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .buy-btn {
+      appearance: none;
+      width: 100%;
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #F5C451;
+      cursor: pointer;
+    }
+    .buy-btn.is-equipped {
+      border-color: var(--neon-mint);
+      background-color: rgba(46, 229, 157, 0.08);
+      color: var(--neon-mint);
+    }
+
+    .badges-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .badge-tile {
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-well);
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+    }
+    .badge-tile svg {
+      width: 30px;
+      height: 30px;
+      fill: none;
+      stroke-width: 1.5;
+    }
+    .badge-name {
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--ink-chalk);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="vault-header">
+      <h1 style="font-size:20px; font-weight:700; letter-spacing:-0.02em;">Vault</h1>
+      <a class="gear-btn" href="./09-Settings.html" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.41 1.09H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </a>
+    </header>
+
+    <main class="vault-body">
+      <!-- Level & Wallet Card -->
+      <section class="t-card" aria-label="Level and wallet">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span class="mono text-chalk" style="font-size:12px; font-weight:700;">LEVEL 04 · SYSTEM ARCHITECT</span>
+          <span class="mono" style="font-size:13px; font-weight:700; color:#F5C451;">◈ 140</span>
+        </div>
+        <div class="xp-track"><div class="xp-fill"></div></div>
+        <div class="mono text-steel" style="font-size:10px; margin-top:6px;">420 / 650 XP</div>
+      </section>
+
+      <!-- Optional Rewarded Ad Strip -->
+      <section class="ad-strip" aria-label="Rewarded clip">
+        <span style="font-size:11px; color:var(--ink-chalk); line-height:1.35;">Need extra coins? Watch 1 short clip for <span class="mono" style="color:#F5C451; white-space:nowrap;">+25 ◈</span></span>
+        <button class="watch-btn" type="button">Watch +25</button>
+      </section>
+
+      <!-- 2x2 Tactical Coin Shop Grid -->
+      <span class="section-label">TACTICAL COIN SHOP</span>
+      <section class="shop-grid" aria-label="Coin shop">
+        <article class="shop-card">
+          <div>
+            <div class="shop-preview">
+              <span class="mono text-amber" style="font-size:14px;">❄</span>
+              <span class="mono text-steel" style="font-size:10px;">Owned: 2</span>
+            </div>
+            <h2 style="font-size:13px; font-weight:700; margin-top:8px;">Streak Freeze</h2>
+          </div>
+          <button class="buy-btn" type="button">◈ 60</button>
+        </article>
+
+        <article class="shop-card">
+          <div>
+            <div class="shop-preview">
+              <span style="width:6px;height:6px;border-radius:99px;background:var(--neon-mint);"></span>
+              <span style="width:6px;height:6px;border-radius:99px;background:var(--neon-mint);opacity:0.65;"></span>
+              <span style="width:6px;height:6px;border-radius:99px;background:var(--neon-mint);opacity:0.3;"></span>
+              <span style="width:6px;height:6px;border-radius:99px;background:var(--led-empty);"></span>
+            </div>
+            <h2 style="font-size:13px; font-weight:700; margin-top:8px;">Dot-Matrix LEDs</h2>
+          </div>
+          <button class="buy-btn is-equipped" type="button">EQUIPPED</button>
+        </article>
+
+        <article class="shop-card">
+          <div>
+            <div class="shop-preview">
+              <span style="width:10px;height:10px;border-radius:2px;background:#FFB020;"></span>
+              <span style="width:10px;height:10px;border-radius:2px;background:#D97706;"></span>
+              <span style="width:10px;height:10px;border-radius:2px;background:#92400E;"></span>
+            </div>
+            <h2 style="font-size:13px; font-weight:700; margin-top:8px;">Phosphor Amber Pack</h2>
+          </div>
+          <button class="buy-btn" type="button">◈ 180</button>
+        </article>
+
+        <article class="shop-card">
+          <div>
+            <div class="shop-preview">
+              <span style="width:4px;height:14px;border-radius:2px;background:var(--neon-cyan);"></span>
+              <span style="width:4px;height:14px;border-radius:2px;background:var(--neon-cyan);opacity:0.65;"></span>
+              <span style="width:4px;height:14px;border-radius:2px;background:var(--neon-cyan);opacity:0.3;"></span>
+              <span style="width:4px;height:14px;border-radius:2px;background:var(--led-empty);"></span>
+            </div>
+            <h2 style="font-size:13px; font-weight:700; margin-top:8px;">Capsule Matrix</h2>
+          </div>
+          <button class="buy-btn" type="button">◈ 120</button>
+        </article>
+      </section>
+
+      <!-- Geometric Badges Row -->
+      <section class="t-card" style="display:flex; flex-direction:column; gap:10px;" aria-label="Geometric badges">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <span class="section-label">GEOMETRIC BADGES</span>
+          <span class="mono text-steel" style="font-size:10px;">View all ›</span>
+        </div>
+        <div class="badges-4">
+          <div class="badge-tile">
+            <svg viewBox="0 0 32 32" stroke="#2EE59D"><polygon points="16 2 28 9 28 23 16 30 4 23 4 9"></polygon><polyline points="11 16 14.5 19.5 21 12.5"></polyline></svg>
+            <span class="badge-name">7-Day Chain</span>
+          </div>
+          <div class="badge-tile">
+            <svg viewBox="0 0 32 32" stroke="#FFB020"><polygon points="16 2 28 9 28 23 16 30 4 23 4 9"></polygon><circle cx="16" cy="16" r="4"></circle></svg>
+            <span class="badge-name">Bad-Day Saver</span>
+          </div>
+          <div class="badge-tile">
+            <svg viewBox="0 0 32 32" stroke="#3A3F4D"><polygon points="16 2 28 9 28 23 16 30 4 23 4 9"></polygon><line x1="12" y1="16" x2="20" y2="16"></line></svg>
+            <span class="badge-name text-steel">10h Deep Focus</span>
+          </div>
+          <div class="badge-tile">
+            <svg viewBox="0 0 32 32" stroke="#3A3F4D"><polygon points="16 2 28 9 28 23 16 30 4 23 4 9"></polygon><rect x="13" y="13" width="6" height="6"></rect></svg>
+            <span class="badge-name text-steel">30-Day Iron</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Pixel-Identical Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Primary Navigation">
+      <div class="nav-tabs">
+        <a class="nav-tab" href="./01-HomeDashboard.html">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="3" y="3" width="6" height="6" rx="1"></rect>
+            <rect x="11" y="3" width="6" height="6" rx="1"></rect>
+            <rect x="3" y="11" width="6" height="6" rx="1"></rect>
+            <rect x="11" y="11" width="6" height="6" rx="1"></rect>
+          </svg>
+          <span class="nav-tab-label">Habits</span>
+        </a>
+        <a class="nav-tab" href="./06-InsightsPatterns.html">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <line x1="4" y1="16" x2="4" y2="11"></line>
+            <line x1="10" y1="16" x2="10" y2="5"></line>
+            <line x1="16" y1="16" x2="16" y2="8"></line>
+          </svg>
+          <span class="nav-tab-label">Insights</span>
+        </a>
+        <a class="nav-tab is-active" href="./07-VaultShop.html" aria-current="page">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="3.5" y="4.5" width="13" height="11" rx="1.5"></rect>
+            <line x1="3.5" y1="8.5" x2="16.5" y2="8.5"></line>
+            <line x1="8.5" y1="12" x2="11.5" y2="12"></line>
+          </svg>
+          <span class="nav-tab-label">Vault</span>
+          <span class="nav-active-dot" aria-hidden="true"></span>
+        </a>
+      </div>
+      <a class="nav-add-btn" href="./02-CreateHabitTimer.html" aria-label="Create new habit">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <line x1="10" y1="4" x2="10" y2="16"></line>
+          <line x1="4" y1="10" x2="16" y2="10"></line>
+        </svg>
+      </a>
+    </nav>
+  </div>
+
+
+</body></html>

@@ -1,480 +1,307 @@
-import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useMemo } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
-  Coins,
-  Crown,
-  Gift,
-  Plus,
-  Sparkles,
-} from 'lucide-react-native';
-import { useCallback, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import {
-  Alert,
   FlatList,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { DailyChestModal } from '@/components/gamification/DailyChestModal';
-import { HabitCard } from '@/components/heatmap/HabitCard';
-import { HabitIcon } from '@/components/ui/HabitIcon';
-import {
-  createHabit,
-  getActiveHabitsDashboard,
-  logHabitActivity,
-  rescueHabitStreak,
-  type HabitDashboardItem,
-} from '@/db/repositories/habitsRepo';
-import { adService } from '@/services/ads';
-import { useAppStore } from '@/store/useAppStore';
-import { colors, radii, spacing, typography } from '@/theme/tokens';
+import { FloatingXpToast } from '@/components/gamification/FloatingXpToast';
+import { TopStatusHud } from '@/components/gamification/TopStatusHud';
+import { HabitCard } from '@/components/habit/HabitCard';
+import type { HabitLog } from '@/data/types';
+import { toDateKey } from '@/domain/dateUtils';
+import { useI18n } from '@/i18n';
+import { useHabitStore } from '@/stores/useHabitStore';
+import { useSettingsStore } from '@/stores/useSettingsStore';
+import { getThemePalette } from '@/theme/themes';
+import { fontFamilies, hexToRgba, radii, spacing, typography } from '@/theme/tokens';
 
-const STARTER_TEMPLATES = [
-  {
-    nameEn: 'Coding',
-    nameTr: 'Kodlama',
-    icon: 'code',
-    colorPaletteId: 'emerald_core',
-    targetMinutesPerDay: 45,
-    targetDaysPerWeek: 6,
-  },
-  {
-    nameEn: 'Reading',
-    nameTr: 'Okuma',
-    icon: 'book-open',
-    colorPaletteId: 'electric_indigo',
-    targetMinutesPerDay: 30,
-    targetDaysPerWeek: 7,
-  },
-  {
-    nameEn: 'Workout',
-    nameTr: 'Antrenman',
-    icon: 'dumbbell',
-    colorPaletteId: 'emerald_core',
-    targetMinutesPerDay: 40,
-    targetDaysPerWeek: 5,
-  },
-] as const;
+// 7x5 decorative matrix for Screen 11 Empty State
+const EMPTY_MATRIX_CELLS = Array.from({ length: 35 }, (_, idx) => {
+  if (idx === 10) return 'mid';
+  if (idx === 16) return 'low';
+  if (idx === 18) return 'full';
+  return 'off';
+});
 
-export default function HabitsDashboardScreen() {
-  const { t } = useTranslation();
-  const selectedYear = useAppStore((s) => s.selectedYear);
-  const setSelectedYear = useAppStore((s) => s.setSelectedYear);
-  const dataRevision = useAppStore((s) => s.dataRevision);
-  const globalLevel = useAppStore((s) => s.globalLevel);
-  const coins = useAppStore((s) => s.coins);
-  const isPro = useAppStore((s) => s.isPro);
-  const streakFreezes = useAppStore((s) => s.streakFreezes);
-  const locale = useAppStore((s) => s.locale);
-  const [chestOpen, setChestOpen] = useState(false);
+export default function HomeDashboardScreen() {
+  const { t } = useI18n();
+  const palette = getThemePalette(useSettingsStore((s) => s.theme));
+  const habits = useHabitStore((s) => s.habits);
+  const logs = useHabitStore((s) => s.logs);
+  const categories = useHabitStore((s) => s.categories);
+  const selectedCategoryId = useHabitStore((s) => s.selectedCategoryId);
+  const setSelectedCategory = useHabitStore((s) => s.setSelectedCategory);
 
-  const { data } = useQuery({
-    queryKey: ['habits-dashboard', selectedYear, dataRevision],
-    queryFn: () => getActiveHabitsDashboard(selectedYear),
-  });
+  const todayKey = toDateKey();
 
-  const items = data?.items ?? [];
-  const allDailyTargetsMet = data?.allDailyTargetsMet ?? false;
-  const dailyChestAlreadyClaimed = data?.dailyChestAlreadyClaimed ?? false;
-
-  const handleQuickCheckIn = useCallback((habitId: string, minutes: number) => {
-    void logHabitActivity({ habitId, durationMinutes: minutes, source: 'manual' });
-  }, []);
-
-  const handlePressCard = useCallback((habitId: string) => {
-    router.push({ pathname: '/habit/[id]', params: { id: habitId } });
-  }, []);
-
-  const handleLaunchFocus = useCallback((habitId: string) => {
-    router.push({ pathname: '/focus/[habitId]', params: { habitId } });
-  }, []);
-
-  const handleRescueStreak = useCallback(
-    async (habitId: string, method: 'freeze' | 'rescue_coins' | 'rescue_ad') => {
-      if (method === 'rescue_ad') {
-        const adRes = await adService.showRewardedAd('streak_rescue');
-        if (!adRes.rewarded) {
-          return;
-        }
-      }
-      const res = await rescueHabitStreak({ habitId, method });
-      if (!res.ok && res.reason === 'insufficient_coins') {
-        Alert.alert(t('shop.insufficientCoins'));
-      }
-    },
-    [t]
-  );
-
-  const handleQuickStarter = async (template: (typeof STARTER_TEMPLATES)[number]) => {
-    const created = await createHabit({
-      name: locale === 'tr' ? template.nameTr : template.nameEn,
-      icon: template.icon,
-      colorPaletteId: template.colorPaletteId,
-      targetMinutesPerDay: template.targetMinutesPerDay,
-      targetDaysPerWeek: template.targetDaysPerWeek,
-    });
-    if (created.ok) {
-      await logHabitActivity({
-        habitId: created.habit.id,
-        durationMinutes: Math.min(15, created.habit.targetMinutesPerDay),
-        source: 'manual',
-      });
+  const logsByHabit = useMemo(() => {
+    const map = new Map<string, HabitLog[]>();
+    for (const l of logs) {
+      const list = map.get(l.habitId) ?? [];
+      list.push(l);
+      map.set(l.habitId, list);
     }
-  };
+    return map;
+  }, [logs]);
 
-  const renderItem = useCallback(
-    ({ item }: { item: HabitDashboardItem }) => (
-      <HabitCard
-        item={item}
-        streakFreezes={streakFreezes}
-        onPressCard={handlePressCard}
-        onQuickCheckIn={handleQuickCheckIn}
-        onLaunchFocus={handleLaunchFocus}
-        onRescueStreak={(habitId, method) => {
-          void handleRescueStreak(habitId, method);
-        }}
-      />
-    ),
-    [
-      streakFreezes,
-      handlePressCard,
-      handleQuickCheckIn,
-      handleLaunchFocus,
-      handleRescueStreak,
-    ]
-  );
+  const filteredHabits = useMemo(() => {
+    if (!selectedCategoryId) return habits;
+    return habits.filter((h) => (h.categoryIds ?? []).includes(selectedCategoryId));
+  }, [habits, selectedCategoryId]);
 
-  return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Top Bar */}
-      <View style={styles.topBar}>
-        <View>
-          <Text style={styles.brand}>{t('app.name')}</Text>
-          <View style={styles.yearRow}>
-            <Pressable
-              onPress={() => setSelectedYear(selectedYear - 1)}
-              hitSlop={8}
-              style={styles.yearArrow}
-            >
-              <ChevronLeft size={14} color={colors.textSecondary} />
-            </Pressable>
-            <Text style={styles.yearText}>{selectedYear}</Text>
-            <Pressable
-              onPress={() => setSelectedYear(selectedYear + 1)}
-              hitSlop={8}
-              style={styles.yearArrow}
-            >
-              <ChevronRight size={14} color={colors.textSecondary} />
-            </Pressable>
-          </View>
-        </View>
+  if (habits.length === 0) {
+    return (
+      <SafeAreaView style={[styles.root, { backgroundColor: palette.canvas }]} edges={['top']}>
+        <TopStatusHud />
+        <FloatingXpToast />
 
-        <View style={styles.topRight}>
-          <View style={styles.hudPill}>
-            <Text style={styles.hudXpText}>{t('common.levelShort', { level: globalLevel })}</Text>
-          </View>
-          <Pressable
-            onPress={() => router.push('/(tabs)/shop')}
-            style={styles.hudPill}
+        <View style={styles.emptyStage}>
+          <View
+            style={[
+              styles.matrixWell,
+              {
+                backgroundColor: palette.recessed,
+                borderColor: palette.border,
+              },
+            ]}
           >
-            <Coins size={13} color={colors.coin} />
-            <Text style={styles.hudCoinText}>{coins}</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => router.push('/paywall')}
-            style={[styles.proPill, isPro && styles.proPillActive]}
-          >
-            <Crown size={13} color={isPro ? colors.textInverse : colors.proGold} />
-            <Text
-              style={[styles.proPillText, isPro && styles.proPillActiveText]}
-            >
-              {t('common.pro')}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => router.push('/habit/create')}
-            style={styles.addBtn}
-            accessibilityLabel={t('habits.createCta')}
-          >
-            <Plus size={18} color={colors.textInverse} strokeWidth={2.6} />
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Daily Chest Banner */}
-      {allDailyTargetsMet && !dailyChestAlreadyClaimed ? (
-        <Pressable onPress={() => setChestOpen(true)} style={styles.chestBanner}>
-          <View style={styles.chestLeft}>
-            <Gift size={18} color={colors.coin} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.chestTitle}>{t('gamification.dailyChest')}</Text>
-              <Text style={styles.chestSub}>{t('gamification.dailyChestReady')}</Text>
-            </View>
-          </View>
-          <View style={styles.chestCta}>
-            <Text style={styles.chestCtaText}>{t('gamification.claimChest')}</Text>
-          </View>
-        </Pressable>
-      ) : null}
-
-      <FlatList
-        data={items}
-        keyExtractor={(item) => item.habit.id}
-        renderItem={renderItem}
-        contentContainerStyle={styles.listContent}
-        removeClippedSubviews
-        windowSize={5}
-        ListEmptyComponent={
-          <View style={styles.emptyCard}>
-            <View style={styles.emptyIconWrap}>
-              <Sparkles size={26} color={colors.accent} />
-            </View>
-            <Text style={styles.emptyTitle}>{t('habits.emptyTitle')}</Text>
-            <Text style={styles.emptySub}>{t('habits.emptySubtitle')}</Text>
-
-            <Pressable
-              onPress={() => router.push('/habit/create')}
-              style={styles.primaryCta}
-            >
-              <Plus size={16} color={colors.textInverse} strokeWidth={2.5} />
-              <Text style={styles.primaryCtaText}>{t('habits.createCta')}</Text>
-            </Pressable>
-
-            <Text style={styles.quickLabel}>{t('habits.quickStartLabel')}</Text>
-            <View style={styles.starterRow}>
-              {STARTER_TEMPLATES.map((tpl) => (
-                <Pressable
-                  key={tpl.icon}
-                  onPress={() => {
-                    void handleQuickStarter(tpl);
-                  }}
-                  style={styles.starterChip}
-                >
-                  <HabitIcon name={tpl.icon} size={15} color={colors.accent} />
-                  <Text style={styles.starterText}>
-                    {locale === 'tr' ? tpl.nameTr : tpl.nameEn}
-                  </Text>
-                </Pressable>
+            <View style={styles.matrixGrid}>
+              {EMPTY_MATRIX_CELLS.map((state, idx) => (
+                <View
+                  key={idx}
+                  style={[
+                    styles.matrixCell,
+                    {
+                      backgroundColor:
+                        state === 'full'
+                          ? palette.accent
+                          : state === 'mid'
+                            ? hexToRgba(palette.accent, 0.65)
+                            : state === 'low'
+                              ? hexToRgba(palette.accent, 0.3)
+                              : palette.emptyCell,
+                    },
+                  ]}
+                />
               ))}
             </View>
           </View>
-        }
-      />
 
-      <DailyChestModal
-        visible={chestOpen}
-        allDailyTargetsMet={allDailyTargetsMet}
-        onClose={() => setChestOpen(false)}
+          <Text style={[typography.display, styles.emptyTitle, { color: palette.textPrimary }]}>
+            {t('home.emptyTitle')}
+          </Text>
+          <Text style={[typography.body, styles.emptySub, { color: palette.textSecondary }]}>
+            {t('home.emptySubtitle')}
+          </Text>
+
+          <View style={styles.emptyActions}>
+            <Pressable
+              onPress={() => router.push('/modals/create-habit')}
+              style={({ pressed }) => [
+                styles.primaryCta,
+                { backgroundColor: palette.accent },
+                pressed && { opacity: 0.88 },
+              ]}
+            >
+              <Text style={[styles.primaryCtaText, { color: palette.onAccent }]}>
+                {t('home.createFirstCta')}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => router.push('/modals/templates')}
+              style={({ pressed }) => [
+                styles.secondaryCta,
+                {
+                  backgroundColor: palette.surface,
+                  borderColor: palette.border,
+                },
+                pressed && { opacity: 0.82 },
+              ]}
+            >
+              <Text style={[styles.secondaryCtaText, { color: palette.textPrimary }]}>
+                {t('home.browseTemplatesCta')}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={[styles.root, { backgroundColor: palette.canvas }]} edges={['top']}>
+      <TopStatusHud />
+      <FloatingXpToast />
+
+      {/* Flat Underline Category Tabs */}
+      <View style={[styles.catBar, { borderBottomColor: palette.borderSubtle }]}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.catScroll}
+        >
+          <Pressable
+            onPress={() => setSelectedCategory(null)}
+            style={styles.catTab}
+          >
+            <Text
+              style={[
+                styles.catText,
+                {
+                  color:
+                    selectedCategoryId === null ? palette.textPrimary : palette.textSecondary,
+                },
+              ]}
+            >
+              {t('common.all')}
+            </Text>
+            <View
+              style={[
+                styles.catUnderline,
+                {
+                  backgroundColor:
+                    selectedCategoryId === null ? palette.accent : 'transparent',
+                },
+              ]}
+            />
+          </Pressable>
+
+          {categories.map((cat) => {
+            const active = selectedCategoryId === cat.id;
+            return (
+              <Pressable
+                key={cat.id}
+                onPress={() => setSelectedCategory(cat.id)}
+                style={styles.catTab}
+              >
+                <Text
+                  style={[
+                    styles.catText,
+                    { color: active ? palette.textPrimary : palette.textSecondary },
+                  ]}
+                >
+                  {cat.name}
+                </Text>
+                <View
+                  style={[
+                    styles.catUnderline,
+                    { backgroundColor: active ? palette.accent : 'transparent' },
+                  ]}
+                />
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      <FlatList
+        data={filteredHabits}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <HabitCard
+            habit={item}
+            logs={logsByHabit.get(item.id) ?? []}
+            todayKey={todayKey}
+          />
+        )}
+        contentContainerStyle={styles.listContent}
+        ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+        showsVerticalScrollIndicator={false}
       />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  root: {
     flex: 1,
-    backgroundColor: colors.bg,
   },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+  catBar: {
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
-  brand: {
-    ...typography.h1,
-    color: colors.textPrimary,
+  catScroll: {
+    paddingHorizontal: spacing.md,
+    gap: 20,
   },
-  yearRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 2,
+  catTab: {
+    paddingTop: 4,
+    paddingBottom: 0,
+    gap: 8,
   },
-  yearArrow: {
-    padding: 2,
+  catText: {
+    fontFamily: fontFamilies.sansSemiBold,
+    fontSize: 13,
   },
-  yearText: {
-    ...typography.monoStat,
-    color: colors.textSecondary,
-    fontSize: 12,
-  },
-  topRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  hudPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    height: 30,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  hudXpText: {
-    ...typography.monoStat,
-    color: colors.xp,
-    fontSize: 12,
-  },
-  hudCoinText: {
-    ...typography.monoStat,
-    color: colors.coin,
-    fontSize: 12,
-  },
-  proPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    height: 30,
-    borderRadius: radii.pill,
-    backgroundColor: colors.coinMuted,
-    borderWidth: 1,
-    borderColor: colors.proGold,
-  },
-  proPillActive: {
-    backgroundColor: colors.proGold,
-  },
-  proPillText: {
-    ...typography.micro,
-    color: colors.proGold,
-    fontWeight: '700',
-  },
-  proPillActiveText: {
-    color: colors.textInverse,
-  },
-  addBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: radii.pill,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chestBanner: {
-    marginHorizontal: spacing.md,
-    marginTop: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: radii.md,
-    backgroundColor: colors.coinMuted,
-    borderWidth: 1,
-    borderColor: colors.coin,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  chestLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    flex: 1,
-  },
-  chestTitle: {
-    ...typography.bodyMedium,
-    color: colors.textPrimary,
-    fontWeight: '700',
-  },
-  chestSub: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  chestCta: {
-    backgroundColor: colors.coin,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-    borderRadius: radii.pill,
-  },
-  chestCtaText: {
-    ...typography.caption,
-    color: colors.textInverse,
-    fontWeight: '700',
+  catUnderline: {
+    height: 2,
+    borderRadius: 1,
+    width: '100%',
   },
   listContent: {
-    padding: spacing.md,
-    paddingBottom: spacing.xxl * 2,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm + 2,
+    paddingBottom: spacing.xl,
   },
-  emptyCard: {
-    marginTop: spacing.xl,
-    padding: spacing.xl,
-    borderRadius: radii.xl,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  emptyIconWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: radii.pill,
-    backgroundColor: colors.accentMuted,
+  emptyStage: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.xxs,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xl,
+  },
+  matrixWell: {
+    borderWidth: 1,
+    borderRadius: radii.card,
+    padding: 16,
+    marginBottom: spacing.lg,
+  },
+  matrixGrid: {
+    width: 196,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 7,
+  },
+  matrixCell: {
+    width: 22,
+    height: 22,
+    borderRadius: 4,
   },
   emptyTitle: {
-    ...typography.h1,
-    color: colors.textPrimary,
     textAlign: 'center',
   },
   emptySub: {
-    ...typography.body,
-    color: colors.textSecondary,
     textAlign: 'center',
+    marginTop: 8,
+    maxWidth: 270,
+  },
+  emptyActions: {
+    width: '100%',
+    gap: 10,
+    marginTop: spacing.lg,
   },
   primaryCta: {
-    marginTop: spacing.xs,
-    flexDirection: 'row',
+    borderRadius: radii.well + 2,
+    paddingVertical: 14,
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: colors.accent,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.pill,
   },
   primaryCtaText: {
-    ...typography.bodyMedium,
-    color: colors.textInverse,
-    fontWeight: '700',
+    fontFamily: fontFamilies.sansBold,
+    fontSize: 14.5,
   },
-  quickLabel: {
-    ...typography.micro,
-    color: colors.textMuted,
-    marginTop: spacing.md,
-    textTransform: 'uppercase',
-  },
-  starterRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: spacing.xs,
-  },
-  starterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surfaceElevated,
+  secondaryCta: {
     borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderRadius: radii.well + 2,
+    paddingVertical: 13,
+    alignItems: 'center',
   },
-  starterText: {
-    ...typography.caption,
-    color: colors.textPrimary,
+  secondaryCtaText: {
+    fontFamily: fontFamilies.sansSemiBold,
+    fontSize: 13.5,
   },
 });

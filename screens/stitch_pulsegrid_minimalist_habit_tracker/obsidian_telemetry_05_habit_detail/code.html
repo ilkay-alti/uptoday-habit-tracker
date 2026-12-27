@@ -1,0 +1,775 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Obsidian Telemetry — 05 Habit Detail</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <style>/* Obsidian Telemetry — Controlled Neon Design System (90/8/2 Rule) */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:root {
+  --bg-canvas: #0E0F12;
+  --bg-card: #16181D;
+  --bg-well: #101216;
+  --bg-active: #20232B;
+  --border-hairline: #242730;
+  --ink-chalk: #EFEFE9;
+  --ink-steel: #7E8494;
+  --led-empty: #1E2129;
+
+  --neon-mint: #2EE59D;
+  --neon-cyan: #22D3EE;
+  --neon-coral: #FF5468;
+  --neon-amber: #FFB020;
+
+  --radius-card: 10px;
+  --radius-well: 6px;
+  --radius-cell: 3px;
+
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+html, body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-chalk);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 884px;
+  display: flex;
+  justify-content: center;
+  background-color: var(--bg-canvas);
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 393px;
+  min-height: 884px;
+  background-color: var(--bg-canvas);
+  border-left: 1px solid #1A1C22;
+  border-right: 1px solid #1A1C22;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-mint { color: var(--neon-mint); }
+.text-cyan { color: var(--neon-cyan); }
+.text-coral { color: var(--neon-coral); }
+.text-amber { color: var(--neon-amber); }
+.text-steel { color: var(--ink-steel); }
+.text-chalk { color: var(--ink-chalk); }
+
+/* Cards & Wells */
+.t-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  padding: 14px;
+}
+
+.t-well {
+  background-color: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  padding: 10px;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-steel);
+}
+
+/* Shared 14-week LED Matrix (14 cols x 7 rows = 98 cells) */
+.led-grid-14 {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+}
+
+.led-cell {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-cell);
+  background-color: var(--led-empty);
+  border: 1px solid transparent;
+  position: relative;
+}
+
+.led-cell.is-freeze {
+  background-color: var(--bg-card);
+  border-color: var(--neon-amber);
+}
+
+.led-cell.is-miss-dot::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--ink-steel);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Hardware Toggle */
+.hw-toggle {
+  appearance: none;
+  width: 38px;
+  height: 22px;
+  background-color: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.hw-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background-color: var(--ink-steel);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.hw-toggle.is-on-mint {
+  border-color: var(--neon-mint);
+  background-color: rgba(46, 229, 157, 0.10);
+}
+.hw-toggle.is-on-mint::after {
+  transform: translateX(16px);
+  background-color: var(--neon-mint);
+}
+
+.hw-toggle.is-on-cyan {
+  border-color: var(--neon-cyan);
+  background-color: rgba(34, 211, 238, 0.10);
+}
+.hw-toggle.is-on-cyan::after {
+  transform: translateX(16px);
+  background-color: var(--neon-cyan);
+}
+
+.hw-toggle.is-on-amber {
+  border-color: var(--neon-amber);
+  background-color: rgba(255, 176, 32, 0.10);
+}
+.hw-toggle.is-on-amber::after {
+  transform: translateX(16px);
+  background-color: var(--neon-amber);
+}
+
+.hw-toggle.is-on-coral {
+  border-color: var(--neon-coral);
+  background-color: rgba(255, 84, 104, 0.10);
+}
+.hw-toggle.is-on-coral::after {
+  transform: translateX(16px);
+  background-color: var(--neon-coral);
+}
+
+/* Pixel-Identical Bottom Navigation Bar (Screens 1, 6, 7) */
+.bottom-nav {
+  margin-top: auto;
+  width: 100%;
+  background-color: var(--bg-canvas);
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 18px;
+  z-index: 30;
+}
+
+.nav-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: 1;
+  gap: 8px;
+  margin-right: 12px;
+}
+
+.nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--ink-steel);
+  position: relative;
+  padding: 2px 0;
+}
+
+.nav-tab.is-active {
+  color: var(--ink-chalk);
+}
+
+.nav-tab svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-tab-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.nav-active-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--neon-mint);
+  margin-top: 1px;
+}
+
+.nav-add-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-well);
+  background-color: var(--ink-chalk);
+  color: var(--bg-canvas);
+  border: 1px solid var(--ink-chalk);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.nav-add-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+/* Sheet Header (Screens 2, 3, 4) */
+.sheet-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
+}
+
+.sheet-cancel {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--ink-steel);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sheet-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-chalk);
+  letter-spacing: -0.01em;
+}
+
+.sheet-save {
+  appearance: none;
+  background-color: var(--neon-mint);
+  color: #071911;
+  border: 1px solid var(--neon-mint);
+  border-radius: var(--radius-well);
+  padding: 6px 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.templates-strip {
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
+}
+
+.templates-strip a,
+.templates-strip button {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--ink-steel);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+/* Form Inputs */
+.t-input {
+  width: 100%;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  padding: 9px 11px;
+  color: var(--ink-chalk);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  outline: none;
+}
+
+.t-input:focus {
+  border-color: var(--neon-mint);
+}
+
+/* Dedicated Bottom Action Footer */
+.sticky-cta-bar {
+  margin-top: auto;
+  width: 100%;
+  background-color: var(--bg-canvas);
+  border-top: 1px solid var(--border-hairline);
+  padding: 12px 16px 20px;
+  z-index: 25;
+}
+
+.cta-btn {
+  appearance: none;
+  width: 100%;
+  border-radius: var(--radius-well);
+  padding: 12px 16px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.cta-mint {
+  background-color: var(--neon-mint);
+  color: #071911;
+}
+
+.cta-cyan {
+  background-color: var(--neon-cyan);
+  color: #06181C;
+}
+
+.cta-coral {
+  background-color: var(--neon-coral);
+  color: #1F060A;
+}
+</style>
+  <style>
+    .detail-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 16px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .icon-btn {
+      appearance: none;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-well);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-chalk);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .icon-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      fill: none;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .detail-body {
+      flex: 1;
+      padding: 14px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* 4-Tile Telemetry Strip */
+    .telemetry-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .tele-tile {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-well);
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .tele-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .tele-lbl {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-steel);
+    }
+
+    /* 52-Week Matrix */
+    .year-grid {
+      display: grid;
+      grid-template-columns: repeat(52, 1fr);
+      grid-template-rows: repeat(7, 1fr);
+      grid-auto-flow: column;
+      gap: 2px;
+    }
+    .y-cell {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 1px;
+      background-color: var(--led-empty);
+      border: 1px solid transparent;
+    }
+    .y-cell.is-freeze {
+      background-color: var(--bg-card);
+      border-color: var(--neon-amber);
+    }
+
+    /* Interactive Month Calendar */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .cal-dow {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-steel);
+      text-align: center;
+      padding-bottom: 2px;
+    }
+    .cal-day {
+      appearance: none;
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+      height: 32px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--ink-chalk);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+    }
+    .cal-day.is-today {
+      border-color: var(--neon-mint);
+      color: var(--neon-mint);
+      font-weight: 700;
+    }
+    .cal-day.is-miss::after {
+      content: '';
+      width: 4px;
+      height: 4px;
+      border-radius: 999px;
+      background-color: var(--neon-coral);
+      position: absolute;
+      bottom: 3px;
+    }
+    .cal-day.is-empty {
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+    }
+
+    /* Daily Logs */
+    .log-item {
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-well);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .log-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .log-note {
+      font-size: 12px;
+      color: var(--ink-steel);
+    }
+    .log-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .coral-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--neon-coral);
+      border: 1px solid var(--neon-coral);
+      border-radius: 4px;
+      padding: 3px 7px;
+    }
+    .amber-btn {
+      appearance: none;
+      background-color: rgba(255, 176, 32, 0.10);
+      border: 1px solid var(--neon-amber);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--neon-amber);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="detail-header">
+      <div class="header-left">
+        <a class="icon-btn" href="./01-HomeDashboard.html" aria-label="Back to Habits">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <polyline points="10 3 5 8 10 13"></polyline>
+          </svg>
+        </a>
+        <h1 style="font-size:16px; font-weight:700;">Deep Coding</h1>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" aria-label="Share card">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M12 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM4 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 15a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"></path>
+            <line x1="5.7" y1="8.9" x2="10.3" y2="11.9"></line>
+            <line x1="10.3" y1="4.1" x2="5.7" y2="7.1"></line>
+          </svg>
+        </button>
+        <a class="icon-btn" href="./02-CreateHabitTimer.html" aria-label="Edit habit">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M11.5 2.5l2 2L5 13H3v-2l8.5-8.5z"></path>
+          </svg>
+        </a>
+        <button class="icon-btn" type="button" aria-label="More options">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="4" cy="8" r="1"></circle>
+            <circle cx="8" cy="8" r="1"></circle>
+            <circle cx="12" cy="8" r="1"></circle>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="detail-body">
+      <!-- 4-Tile Telemetry Strip -->
+      <section class="telemetry-4" aria-label="Habit telemetry">
+        <div class="tele-tile">
+          <span class="tele-val text-mint">12d</span>
+          <span class="tele-lbl">STREAK</span>
+        </div>
+        <div class="tele-tile">
+          <span class="tele-val">29d</span>
+          <span class="tele-lbl">BEST</span>
+        </div>
+        <div class="tele-tile">
+          <span class="tele-val">86%</span>
+          <span class="tele-lbl">30D RATE</span>
+        </div>
+        <div class="tele-tile">
+          <span class="tele-val">142h</span>
+          <span class="tele-lbl">TOTAL</span>
+        </div>
+      </section>
+
+      <!-- Full-Year 2026 LED Matrix Card -->
+      <section class="t-card" aria-label="2026 full-year LED matrix">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span class="section-label">2026 FULL-YEAR LED MATRIX</span>
+          <span class="mono text-steel" style="font-size:10px;">52W · 3 FREEZE</span>
+        </div>
+        <div class="t-well">
+          <div class="year-grid" id="year-grid"></div>
+          <div class="mono text-steel" style="display:grid; grid-template-columns:repeat(12,1fr); font-size:9px; margin-top:6px; text-align:center;">
+            <span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Month Calendar (Dec 2026) -->
+      <section class="t-card" aria-label="December 2026 calendar">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="section-label">DEC 2026 · RETROACTIVE LOG</span>
+            <button type="button" class="icon-btn" style="width:22px; height:22px; font-size:11px;" aria-label="Previous month">&lt;</button>
+            <button type="button" class="icon-btn" style="width:22px; height:22px; font-size:11px;" aria-label="Next month">&gt;</button>
+          </div>
+          <span class="mono text-steel" style="font-size:10px;">TAP DAY</span>
+        </div>
+        <div class="cal-grid" id="dec-cal">
+          <div class="cal-dow">M</div>
+          <div class="cal-dow">T</div>
+          <div class="cal-dow">W</div>
+          <div class="cal-dow">T</div>
+          <div class="cal-dow">F</div>
+          <div class="cal-dow">S</div>
+          <div class="cal-dow">S</div>
+        </div>
+      </section>
+
+      <!-- Daily Logs & Friction Notes -->
+      <section class="t-card" style="display:flex; flex-direction:column; gap:8px;" aria-label="Daily logs">
+        <span class="section-label">DAILY LOGS &amp; FRICTION NOTES</span>
+
+        <div class="log-item">
+          <div class="log-top">
+            <span class="text-chalk">DEC 26 · 45/45m</span>
+            <span class="text-mint">DONE</span>
+          </div>
+          <p class="log-note">Finished SQLite migration.</p>
+        </div>
+
+        <div class="log-item">
+          <div class="log-top">
+            <span class="text-chalk">DEC 24 · 20/45m</span>
+            <span class="text-mint">PARTIAL (Bad-Day Goal met)</span>
+          </div>
+          <p class="log-note">Short session after shift.</p>
+        </div>
+
+        <div class="log-item">
+          <div class="log-top">
+            <span class="text-chalk">DEC 23 · 0/45m</span>
+            <span class="text-coral">MISSED</span>
+          </div>
+          <div class="log-actions">
+            <span class="coral-tag">Tired</span>
+            <button class="amber-btn" type="button">Apply Freeze</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var yg = document.getElementById('year-grid');
+      var opacities = [null, '0.30', '0.65', '1'];
+      var freezes = [92, 214, 318];
+      for (var i = 0; i < 364; i++) {
+        var c = document.createElement('div');
+        c.className = 'y-cell';
+        if (freezes.indexOf(i) !== -1) {
+          c.classList.add('is-freeze');
+        } else {
+          var v = (i * 7 + (i % 5)) % 4;
+          if (i % 13 === 0) v = 0;
+          if (v > 0) {
+            c.style.backgroundColor = '#2EE59D';
+            c.style.opacity = opacities[v];
+          }
+        }
+        yg.appendChild(c);
+      }
+
+      // Dec 2026 starts on Tuesday (1 empty Mon slot)
+      var cal = document.getElementById('dec-cal');
+      var empty = document.createElement('div');
+      empty.className = 'cal-day is-empty';
+      cal.appendChild(empty);
+      var partialDays = [3, 7, 12, 16, 20, 24];
+      var missedDays = [23];
+      for (var d = 1; d <= 31; d++) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cal-day';
+        btn.textContent = d;
+        if (d === 26) {
+          btn.classList.add('is-today');
+          btn.style.backgroundColor = 'rgba(46, 229, 157, 0.22)';
+        } else if (missedDays.indexOf(d) !== -1) {
+          btn.classList.add('is-miss');
+        } else if (d < 26) {
+          if (partialDays.indexOf(d) !== -1) {
+            btn.style.backgroundColor = 'rgba(46, 229, 157, 0.08)';
+            btn.style.borderColor = 'rgba(46, 229, 157, 0.25)';
+          } else {
+            btn.style.backgroundColor = 'rgba(46, 229, 157, 0.18)';
+            btn.style.borderColor = 'rgba(46, 229, 157, 0.35)';
+          }
+        }
+        cal.appendChild(btn);
+      }
+    })();
+  </script>
+
+
+</body></html>

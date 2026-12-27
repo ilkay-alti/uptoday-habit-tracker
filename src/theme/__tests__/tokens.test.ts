@@ -1,73 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import {
-  cardFrames,
-  colors,
-  heatmapMetrics,
-  heatmapPalettes,
-  radii,
-  rankAccentColors,
-  spacing,
-  typography,
-} from '../tokens';
+import { APP_THEMES, SHARE_CARD_THEMES } from '../themes';
+import { hexToRgba, MATRIX_INK_COLORS, radii, SIGNALS } from '../tokens';
 
-const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
-
-describe('theme tokens', () => {
-  it('defines obsidian dark-mode surface palette', () => {
-    expect(colors.bg).toBe('#0B0D10');
-    expect(colors.surface).toBe('#14171D');
-    expect(colors.border).toBe('#222730');
-    expect(colors.heatmapTodayRing).toBe('#FFFFFF');
+describe('Obsidian Telemetry theme tokens', () => {
+  it('enforces exact 90/8/2 obsidian palette tokens and radii', () => {
+    const t = APP_THEMES.obsidian_telemetry;
+    expect(t.canvas).toBe('#0E0F12');
+    expect(t.surface).toBe('#16181D');
+    expect(t.recessed).toBe('#101216');
+    expect(t.border).toBe('#242730');
+    expect(t.textPrimary).toBe('#EFEFE9');
+    expect(t.textSecondary).toBe('#7E8494');
+    expect(t.emptyCell).toBe('#1E2129');
+    expect(SIGNALS.mint).toBe('#2EE59D');
+    expect(SIGNALS.cyan).toBe('#22D3EE');
+    expect(SIGNALS.coral).toBe('#FF5468');
+    expect(SIGNALS.amber).toBe('#FFB020');
+    expect(radii.card).toBe(10);
+    expect(radii.well).toBe(6);
   });
 
-  it('provides 2 free default palettes and 5 Coin Shop palettes with 5 intensity levels each', () => {
-    const all = Object.values(heatmapPalettes);
-    const free = all.filter((p) => p.tier === 'free');
-    const shop = all.filter((p) => p.tier === 'shop');
-
-    expect(free).toHaveLength(2);
-    expect(shop).toHaveLength(5);
-
-    for (const palette of all) {
-      expect(palette.levels).toHaveLength(5);
-      expect(palette.levels[0]).toBe(colors.heatmapEmpty);
-      for (const hex of palette.levels) {
-        expect(hex).toMatch(HEX_COLOR_RE);
-      }
-      if (palette.tier === 'free') {
-        expect(palette.priceCoins).toBe(0);
-      } else {
-        expect(palette.priceCoins).toBeGreaterThanOrEqual(150);
-        expect(palette.priceCoins).toBeLessThanOrEqual(400);
-      }
+  it('defines exactly 14 unique matrix ink swatches with zero duplicate hex values', () => {
+    expect(MATRIX_INK_COLORS).toHaveLength(14);
+    const hexes = new Set(MATRIX_INK_COLORS.map((c) => c.hex.toUpperCase()));
+    expect(hexes.size).toBe(14);
+    for (const c of MATRIX_INK_COLORS) {
+      expect(c.hex).toMatch(/^#[0-9A-Fa-f]{6}$/);
     }
   });
 
-  it('defines default card frame plus 4 shop frames in 250-500 coin range', () => {
-    const frames = Object.values(cardFrames);
-    expect(frames).toHaveLength(5);
-    expect(cardFrames.default.priceCoins).toBe(0);
-
-    const paidFrames = frames.filter((f) => f.id !== 'default');
-    expect(paidFrames).toHaveLength(4);
-    for (const frame of paidFrames) {
-      expect(frame.priceCoins).toBeGreaterThanOrEqual(250);
-      expect(frame.priceCoins).toBeLessThanOrEqual(500);
-    }
-  });
-
-  it('defines all 5 RPG habit rank accent colors and layout metrics', () => {
-    expect(Object.keys(rankAccentColors)).toEqual([
-      'Apprentice',
-      'Practitioner',
-      'Artisan',
-      'Master',
-      'Legend',
-    ]);
-    expect(heatmapMetrics.rows).toBe(7);
-    expect(heatmapMetrics.columns).toBe(53);
-    expect(spacing.md).toBe(16);
-    expect(radii.pill).toBe(999);
-    expect(typography.monoStat.fontVariant).toContain('tabular-nums');
+  it('defines 4 app themes, 3 share card themes, and hexToRgba helper', () => {
+    expect(Object.keys(APP_THEMES)).toHaveLength(4);
+    expect(Object.keys(SHARE_CARD_THEMES)).toEqual(['obsidian', 'carbon', 'chalk']);
+    expect(hexToRgba('#2EE59D', 0.3)).toBe('rgba(46, 229, 157, 0.3)');
+    expect(hexToRgba('#2EE59D', 1.5)).toBe('rgba(46, 229, 157, 1)');
   });
 });

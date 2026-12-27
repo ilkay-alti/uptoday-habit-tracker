@@ -1,0 +1,690 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Obsidian Telemetry — 06 Insights &amp; Patterns</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <style>/* Obsidian Telemetry — Controlled Neon Design System (90/8/2 Rule) */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:root {
+  --bg-canvas: #0E0F12;
+  --bg-card: #16181D;
+  --bg-well: #101216;
+  --bg-active: #20232B;
+  --border-hairline: #242730;
+  --ink-chalk: #EFEFE9;
+  --ink-steel: #7E8494;
+  --led-empty: #1E2129;
+
+  --neon-mint: #2EE59D;
+  --neon-cyan: #22D3EE;
+  --neon-coral: #FF5468;
+  --neon-amber: #FFB020;
+
+  --radius-card: 10px;
+  --radius-well: 6px;
+  --radius-cell: 3px;
+
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+html, body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-chalk);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 884px;
+  display: flex;
+  justify-content: center;
+  background-color: var(--bg-canvas);
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 393px;
+  min-height: 884px;
+  background-color: var(--bg-canvas);
+  border-left: 1px solid #1A1C22;
+  border-right: 1px solid #1A1C22;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-mint { color: var(--neon-mint); }
+.text-cyan { color: var(--neon-cyan); }
+.text-coral { color: var(--neon-coral); }
+.text-amber { color: var(--neon-amber); }
+.text-steel { color: var(--ink-steel); }
+.text-chalk { color: var(--ink-chalk); }
+
+/* Cards & Wells */
+.t-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  padding: 14px;
+}
+
+.t-well {
+  background-color: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  padding: 10px;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-steel);
+}
+
+/* Shared 14-week LED Matrix (14 cols x 7 rows = 98 cells) */
+.led-grid-14 {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+}
+
+.led-cell {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-cell);
+  background-color: var(--led-empty);
+  border: 1px solid transparent;
+  position: relative;
+}
+
+.led-cell.is-freeze {
+  background-color: var(--bg-card);
+  border-color: var(--neon-amber);
+}
+
+.led-cell.is-miss-dot::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--ink-steel);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Hardware Toggle */
+.hw-toggle {
+  appearance: none;
+  width: 38px;
+  height: 22px;
+  background-color: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.hw-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background-color: var(--ink-steel);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.hw-toggle.is-on-mint {
+  border-color: var(--neon-mint);
+  background-color: rgba(46, 229, 157, 0.10);
+}
+.hw-toggle.is-on-mint::after {
+  transform: translateX(16px);
+  background-color: var(--neon-mint);
+}
+
+.hw-toggle.is-on-cyan {
+  border-color: var(--neon-cyan);
+  background-color: rgba(34, 211, 238, 0.10);
+}
+.hw-toggle.is-on-cyan::after {
+  transform: translateX(16px);
+  background-color: var(--neon-cyan);
+}
+
+.hw-toggle.is-on-amber {
+  border-color: var(--neon-amber);
+  background-color: rgba(255, 176, 32, 0.10);
+}
+.hw-toggle.is-on-amber::after {
+  transform: translateX(16px);
+  background-color: var(--neon-amber);
+}
+
+.hw-toggle.is-on-coral {
+  border-color: var(--neon-coral);
+  background-color: rgba(255, 84, 104, 0.10);
+}
+.hw-toggle.is-on-coral::after {
+  transform: translateX(16px);
+  background-color: var(--neon-coral);
+}
+
+/* Pixel-Identical Bottom Navigation Bar (Screens 1, 6, 7) */
+.bottom-nav {
+  margin-top: auto;
+  width: 100%;
+  background-color: var(--bg-canvas);
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 18px;
+  z-index: 30;
+}
+
+.nav-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: 1;
+  gap: 8px;
+  margin-right: 12px;
+}
+
+.nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--ink-steel);
+  position: relative;
+  padding: 2px 0;
+}
+
+.nav-tab.is-active {
+  color: var(--ink-chalk);
+}
+
+.nav-tab svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-tab-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.nav-active-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--neon-mint);
+  margin-top: 1px;
+}
+
+.nav-add-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-well);
+  background-color: var(--ink-chalk);
+  color: var(--bg-canvas);
+  border: 1px solid var(--ink-chalk);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.nav-add-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+/* Sheet Header (Screens 2, 3, 4) */
+.sheet-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
+}
+
+.sheet-cancel {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--ink-steel);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sheet-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-chalk);
+  letter-spacing: -0.01em;
+}
+
+.sheet-save {
+  appearance: none;
+  background-color: var(--neon-mint);
+  color: #071911;
+  border: 1px solid var(--neon-mint);
+  border-radius: var(--radius-well);
+  padding: 6px 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.templates-strip {
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
+}
+
+.templates-strip a,
+.templates-strip button {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--ink-steel);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+/* Form Inputs */
+.t-input {
+  width: 100%;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  padding: 9px 11px;
+  color: var(--ink-chalk);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  outline: none;
+}
+
+.t-input:focus {
+  border-color: var(--neon-mint);
+}
+
+/* Dedicated Bottom Action Footer */
+.sticky-cta-bar {
+  margin-top: auto;
+  width: 100%;
+  background-color: var(--bg-canvas);
+  border-top: 1px solid var(--border-hairline);
+  padding: 12px 16px 20px;
+  z-index: 25;
+}
+
+.cta-btn {
+  appearance: none;
+  width: 100%;
+  border-radius: var(--radius-well);
+  padding: 12px 16px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.cta-mint {
+  background-color: var(--neon-mint);
+  color: #071911;
+}
+
+.cta-cyan {
+  background-color: var(--neon-cyan);
+  color: #06181C;
+}
+
+.cta-coral {
+  background-color: var(--neon-coral);
+  color: #1F060A;
+}
+</style>
+  <style>
+    .insights-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 16px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .seg-underline {
+      display: flex;
+      gap: 14px;
+    }
+    .seg-underline button {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 4px 2px 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-steel);
+      cursor: pointer;
+    }
+    .seg-underline button.is-active {
+      color: var(--ink-chalk);
+      border-bottom-color: var(--neon-mint);
+    }
+
+    .insights-body {
+      flex: 1;
+      padding: 14px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .momentum-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .big-pct {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--ink-chalk);
+    }
+    .delta-mint {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--neon-mint);
+    }
+    .bar-chart {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: end;
+      gap: 14px;
+      height: 76px;
+      padding-top: 8px;
+    }
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .bar-fill {
+      width: 100%;
+      background-color: var(--neon-mint);
+      border-radius: 2px;
+    }
+    .bar-lbl {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--ink-steel);
+    }
+
+    .friction-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .friction-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .track {
+      width: 100%;
+      height: 6px;
+      background-color: var(--bg-well);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .track-fill {
+      height: 100%;
+      background-color: var(--ink-chalk);
+    }
+
+    .amber-callout {
+      margin-top: 4px;
+      background-color: var(--bg-well);
+      border: 1px solid var(--neon-amber);
+      border-radius: var(--radius-well);
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .apply-btn {
+      appearance: none;
+      background-color: var(--neon-amber);
+      color: #1A1204;
+      border: none;
+      border-radius: 4px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .corr-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .corr-flow {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .corr-pill {
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+      padding: 4px 7px;
+      font-size: 11px;
+    }
+
+    .wrapped-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="insights-header">
+      <h1 style="font-size:20px; font-weight:700; letter-spacing:-0.02em;">Insights</h1>
+      <div class="seg-underline" role="tablist">
+        <button class="is-active" type="button" role="tab" aria-selected="true">30D</button>
+        <button type="button" role="tab" aria-selected="false">90D</button>
+        <button type="button" role="tab" aria-selected="false">YEAR</button>
+      </div>
+    </header>
+
+    <main class="insights-body">
+      <!-- Momentum Overview Card -->
+      <section class="t-card" aria-label="Momentum overview">
+        <div class="momentum-top">
+          <div>
+            <div class="section-label" style="margin-bottom:4px;">30-DAY CONSISTENCY</div>
+            <div class="big-pct">84%</div>
+          </div>
+          <span class="delta-mint">+9%</span>
+        </div>
+        <div class="t-well">
+          <div class="bar-chart">
+            <div class="bar-col"><div class="bar-fill" style="height:40px; opacity:0.65;"></div><span class="bar-lbl">W1 72%</span></div>
+            <div class="bar-col"><div class="bar-fill" style="height:50px; opacity:0.85;"></div><span class="bar-lbl">W2 88%</span></div>
+            <div class="bar-col"><div class="bar-fill" style="height:34px; opacity:0.45;"></div><span class="bar-lbl">W3 64%</span></div>
+            <div class="bar-col"><div class="bar-fill" style="height:54px; opacity:1;"></div><span class="bar-lbl">W4 91%</span></div>
+            <div class="bar-col"><div class="bar-fill" style="height:47px; opacity:0.85;"></div><span class="bar-lbl">W5 84%</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Friction Breakdown Card -->
+      <section class="t-card" style="display:flex; flex-direction:column; gap:10px;" aria-label="Why habits drop">
+        <span class="section-label">WHY HABITS DROP</span>
+
+        <div class="friction-row">
+          <div class="friction-meta"><span>Tired</span><span class="mono">44%</span></div>
+          <div class="track"><div class="track-fill" style="width:44%;"></div></div>
+        </div>
+        <div class="friction-row">
+          <div class="friction-meta"><span>Schedule Shift</span><span class="mono">28%</span></div>
+          <div class="track"><div class="track-fill" style="width:28%; opacity:0.75;"></div></div>
+        </div>
+        <div class="friction-row">
+          <div class="friction-meta"><span>No Time</span><span class="mono">18%</span></div>
+          <div class="track"><div class="track-fill" style="width:18%; opacity:0.55;"></div></div>
+        </div>
+        <div class="friction-row">
+          <div class="friction-meta"><span>Forgot</span><span class="mono">10%</span></div>
+          <div class="track"><div class="track-fill" style="width:10%; opacity:0.4;"></div></div>
+        </div>
+
+        <div class="amber-callout">
+          <p style="font-size:11px; line-height:1.4; color:var(--ink-chalk);">
+            Pattern: &#39;Deep Coding&#39; drops <span class="mono text-amber">64%</span> on Wednesdays due to &#39;Tired&#39;. Shift reminder to <span class="mono">09:00</span>?
+          </p>
+          <button class="apply-btn" type="button">Apply</button>
+        </div>
+      </section>
+
+      <!-- Cross-Habit Correlation Cards -->
+      <section class="t-card corr-card" aria-label="Correlation 1">
+        <div class="corr-flow">
+          <span class="corr-pill">Sleep 7h+</span>
+          <span class="text-steel">→</span>
+          <span class="corr-pill">Deep Coding</span>
+        </div>
+        <span class="mono text-mint" style="font-size:13px; font-weight:700;">+42%</span>
+      </section>
+
+      <section class="t-card corr-card" aria-label="Correlation 2">
+        <div class="corr-flow">
+          <span class="corr-pill">Morning Walk</span>
+          <span class="text-steel">→</span>
+          <span class="corr-pill">Social Media Limit</span>
+        </div>
+        <span class="mono text-cyan" style="font-size:13px; font-weight:700;">+31%</span>
+      </section>
+
+      <!-- Compact Shareable Banner -->
+      <section class="t-card wrapped-banner" aria-label="2026 PulseGrid Wrapped">
+        <div>
+          <div class="section-label">2026 PULSEGRID WRAPPED</div>
+          <div style="font-size:12px; font-weight:600; margin-top:2px;">312 active days · 418h logged</div>
+        </div>
+        <button class="mono text-mint" type="button" style="background:transparent; border:1px solid var(--border-hairline); border-radius:var(--radius-well); padding:6px 10px; font-size:10px; font-weight:600; cursor:pointer; white-space:nowrap; flex-shrink:0;">Export Story Card →</button>
+      </section>
+    </main>
+
+    <!-- Pixel-Identical Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Primary Navigation">
+      <div class="nav-tabs">
+        <a class="nav-tab" href="./01-HomeDashboard.html">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="3" y="3" width="6" height="6" rx="1"></rect>
+            <rect x="11" y="3" width="6" height="6" rx="1"></rect>
+            <rect x="3" y="11" width="6" height="6" rx="1"></rect>
+            <rect x="11" y="11" width="6" height="6" rx="1"></rect>
+          </svg>
+          <span class="nav-tab-label">Habits</span>
+        </a>
+        <a class="nav-tab is-active" href="./06-InsightsPatterns.html" aria-current="page">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <line x1="4" y1="16" x2="4" y2="11"></line>
+            <line x1="10" y1="16" x2="10" y2="5"></line>
+            <line x1="16" y1="16" x2="16" y2="8"></line>
+          </svg>
+          <span class="nav-tab-label">Insights</span>
+          <span class="nav-active-dot" aria-hidden="true"></span>
+        </a>
+        <a class="nav-tab" href="./07-VaultShop.html">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="3.5" y="4.5" width="13" height="11" rx="1.5"></rect>
+            <line x1="3.5" y1="8.5" x2="16.5" y2="8.5"></line>
+            <line x1="8.5" y1="12" x2="11.5" y2="12"></line>
+          </svg>
+          <span class="nav-tab-label">Vault</span>
+        </a>
+      </div>
+      <a class="nav-add-btn" href="./02-CreateHabitTimer.html" aria-label="Create new habit">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <line x1="10" y1="4" x2="10" y2="16"></line>
+          <line x1="4" y1="10" x2="16" y2="10"></line>
+        </svg>
+      </a>
+    </nav>
+  </div>
+
+
+</body></html>

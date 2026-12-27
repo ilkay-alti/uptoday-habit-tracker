@@ -1,0 +1,1025 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Obsidian Telemetry — 01 Home Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <style>/* Obsidian Telemetry — Controlled Neon Design System (90/8/2 Rule) */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:root {
+  --bg-canvas: #0E0F12;
+  --bg-card: #16181D;
+  --bg-well: #101216;
+  --bg-active: #20232B;
+  --border-hairline: #242730;
+  --ink-chalk: #EFEFE9;
+  --ink-steel: #7E8494;
+  --led-empty: #1E2129;
+
+  --neon-mint: #2EE59D;
+  --neon-cyan: #22D3EE;
+  --neon-coral: #FF5468;
+  --neon-amber: #FFB020;
+
+  --radius-card: 10px;
+  --radius-well: 6px;
+  --radius-cell: 3px;
+
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+html, body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-chalk);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 884px;
+  display: flex;
+  justify-content: center;
+  background-color: var(--bg-canvas);
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 393px;
+  min-height: 884px;
+  background-color: var(--bg-canvas);
+  border-left: 1px solid #1A1C22;
+  border-right: 1px solid #1A1C22;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-mint { color: var(--neon-mint); }
+.text-cyan { color: var(--neon-cyan); }
+.text-coral { color: var(--neon-coral); }
+.text-amber { color: var(--neon-amber); }
+.text-steel { color: var(--ink-steel); }
+.text-chalk { color: var(--ink-chalk); }
+
+/* Cards & Wells */
+.t-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  padding: 14px;
+}
+
+.t-well {
+  background-color: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  padding: 10px;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-steel);
+}
+
+/* Shared 14-week LED Matrix (14 cols x 7 rows = 98 cells) */
+.led-grid-14 {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+}
+
+.led-cell {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-cell);
+  background-color: var(--led-empty);
+  border: 1px solid transparent;
+  position: relative;
+}
+
+.led-cell.is-freeze {
+  background-color: var(--bg-card);
+  border-color: var(--neon-amber);
+}
+
+.led-cell.is-miss-dot::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--ink-steel);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Hardware Toggle */
+.hw-toggle {
+  appearance: none;
+  width: 38px;
+  height: 22px;
+  background-color: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.hw-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background-color: var(--ink-steel);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.hw-toggle.is-on-mint {
+  border-color: var(--neon-mint);
+  background-color: rgba(46, 229, 157, 0.10);
+}
+.hw-toggle.is-on-mint::after {
+  transform: translateX(16px);
+  background-color: var(--neon-mint);
+}
+
+.hw-toggle.is-on-cyan {
+  border-color: var(--neon-cyan);
+  background-color: rgba(34, 211, 238, 0.10);
+}
+.hw-toggle.is-on-cyan::after {
+  transform: translateX(16px);
+  background-color: var(--neon-cyan);
+}
+
+.hw-toggle.is-on-amber {
+  border-color: var(--neon-amber);
+  background-color: rgba(255, 176, 32, 0.10);
+}
+.hw-toggle.is-on-amber::after {
+  transform: translateX(16px);
+  background-color: var(--neon-amber);
+}
+
+.hw-toggle.is-on-coral {
+  border-color: var(--neon-coral);
+  background-color: rgba(255, 84, 104, 0.10);
+}
+.hw-toggle.is-on-coral::after {
+  transform: translateX(16px);
+  background-color: var(--neon-coral);
+}
+
+/* Pixel-Identical Bottom Navigation Bar (Screens 1, 6, 7) */
+.bottom-nav {
+  margin-top: auto;
+  width: 100%;
+  background-color: var(--bg-canvas);
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 18px;
+  z-index: 30;
+}
+
+.nav-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: 1;
+  gap: 8px;
+  margin-right: 12px;
+}
+
+.nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--ink-steel);
+  position: relative;
+  padding: 2px 0;
+}
+
+.nav-tab.is-active {
+  color: var(--ink-chalk);
+}
+
+.nav-tab svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-tab-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.nav-active-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--neon-mint);
+  margin-top: 1px;
+}
+
+.nav-add-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-well);
+  background-color: var(--ink-chalk);
+  color: var(--bg-canvas);
+  border: 1px solid var(--ink-chalk);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.nav-add-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+/* Sheet Header (Screens 2, 3, 4) */
+.sheet-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
+}
+
+.sheet-cancel {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--ink-steel);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sheet-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-chalk);
+  letter-spacing: -0.01em;
+}
+
+.sheet-save {
+  appearance: none;
+  background-color: var(--neon-mint);
+  color: #071911;
+  border: 1px solid var(--neon-mint);
+  border-radius: var(--radius-well);
+  padding: 6px 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.templates-strip {
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
+}
+
+.templates-strip a,
+.templates-strip button {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--ink-steel);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+/* Form Inputs */
+.t-input {
+  width: 100%;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  padding: 9px 11px;
+  color: var(--ink-chalk);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  outline: none;
+}
+
+.t-input:focus {
+  border-color: var(--neon-mint);
+}
+
+/* Dedicated Bottom Action Footer */
+.sticky-cta-bar {
+  margin-top: auto;
+  width: 100%;
+  background-color: var(--bg-canvas);
+  border-top: 1px solid var(--border-hairline);
+  padding: 12px 16px 20px;
+  z-index: 25;
+}
+
+.cta-btn {
+  appearance: none;
+  width: 100%;
+  border-radius: var(--radius-well);
+  padding: 12px 16px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.cta-mint {
+  background-color: var(--neon-mint);
+  color: #071911;
+}
+
+.cta-cyan {
+  background-color: var(--neon-cyan);
+  color: #06181C;
+}
+
+.cta-coral {
+  background-color: var(--neon-coral);
+  color: #1F060A;
+}
+</style>
+  <style>
+    .hud-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 18px 16px 12px;
+      gap: 10px;
+    }
+    .hud-date {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: var(--ink-steel);
+      margin-bottom: 2px;
+    }
+    .hud-brand {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-chalk);
+      line-height: 1.1;
+    }
+    .hud-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-well);
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .lvl-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .lvl-bar {
+      width: 40px;
+      height: 2px;
+      background-color: var(--led-empty);
+      border-radius: 1px;
+      overflow: hidden;
+    }
+    .lvl-fill {
+      width: 65%;
+      height: 100%;
+      background-color: var(--neon-mint);
+    }
+    .hud-sep {
+      width: 1px;
+      height: 14px;
+      background-color: var(--border-hairline);
+    }
+
+    /* Flat Category Tabs */
+    .cat-tabs {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .cat-tab {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 2px 10px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-steel);
+      cursor: pointer;
+    }
+    .cat-tab.is-active {
+      color: var(--ink-chalk);
+      border-bottom-color: var(--neon-mint);
+    }
+
+    .main-feed {
+      flex: 1;
+      padding: 14px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .gear-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-well);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-steel);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .gear-btn:hover {
+      color: var(--ink-chalk);
+    }
+    .gear-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      fill: none;
+    }
+    .habit-icon {
+      width: 18px;
+      height: 18px;
+      stroke-width: 1.5;
+      fill: none;
+      flex-shrink: 0;
+    }
+    .quit-log-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .quit-chip {
+      appearance: none;
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-well);
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--neon-coral);
+      cursor: pointer;
+    }
+    .quit-chip:hover {
+      border-color: var(--neon-coral);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .habit-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .habit-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-chalk);
+      letter-spacing: -0.01em;
+    }
+    .habit-meta {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--ink-steel);
+      margin-top: 3px;
+    }
+    .max-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--neon-coral);
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+      padding: 2px 5px;
+    }
+
+    /* 44x44 Progress Ring */
+    .ring-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      width: 44px;
+      height: 44px;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .ring-btn svg.ring-svg {
+      width: 44px;
+      height: 44px;
+      transform: rotate(-90deg);
+    }
+    .ring-inner-icon {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-chalk);
+    }
+    .ring-inner-icon svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      fill: none;
+    }
+
+    /* Inline Timer Strip */
+    .timer-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .timer-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background-color: var(--neon-mint);
+    }
+    .timer-clock {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-chalk);
+    }
+    .timer-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mini-ctrl {
+      appearance: none;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink-chalk);
+      cursor: pointer;
+    }
+    .mini-ctrl.is-mint {
+      border-color: var(--neon-mint);
+      color: var(--neon-mint);
+    }
+
+    /* Measure Presets */
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .preset-btn {
+      appearance: none;
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-well);
+      padding: 6px 4px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--neon-cyan);
+      cursor: pointer;
+    }
+    .preset-btn:hover {
+      border-color: var(--neon-cyan);
+    }
+
+    .matrix-wrap {
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Compact HUD -->
+    <header class="hud-header">
+      <div>
+        <div class="hud-date">SAT 26 DEC</div>
+        <h1 class="hud-brand">PulseGrid</h1>
+      </div>
+      <div class="hud-right">
+        <div class="hud-strip" aria-label="Level 4, 2 freeze tokens, 140 coins">
+          <div class="lvl-block">
+            <span class="text-chalk">LVL 04</span>
+            <div class="lvl-bar"><div class="lvl-fill"></div></div>
+          </div>
+          <span class="hud-sep" aria-hidden="true"></span>
+          <span class="text-amber">❄ 2</span>
+          <span class="hud-sep" aria-hidden="true"></span>
+          <span style="color: #F5C451;">◈ 140</span>
+        </div>
+        <a class="gear-btn" href="./09-Settings.html" aria-label="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.41 1.09H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </a>
+      </div>
+    </header>
+
+    <!-- Flat Category Tabs -->
+    <nav class="cat-tabs" aria-label="Habit categories">
+      <button class="cat-tab is-active" type="button" data-cat="all">All</button>
+      <button class="cat-tab" type="button" data-cat="focus">Focus</button>
+      <button class="cat-tab" type="button" data-cat="health">Health</button>
+      <button class="cat-tab" type="button" data-cat="quit">Quit</button>
+    </nav>
+
+    <!-- 4 Vertical Habit Cards -->
+    <main class="main-feed">
+      <!-- 1. TIMER — Mint #2EE59D -->
+      <article class="t-card habit-card" data-cat="focus">
+        <div class="card-top">
+          <div>
+            <div class="habit-title-row">
+              <svg class="habit-icon text-mint" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <polyline points="8 9 11 12 8 15"></polyline>
+                <line x1="13" y1="15" x2="16" y2="15"></line>
+                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+              </svg>
+              <h2 class="habit-name">Deep Coding</h2>
+            </div>
+            <div class="habit-meta">45 MIN · 12D</div>
+          </div>
+          <button class="ring-btn" id="timer-ring-btn" type="button" aria-label="Pause Deep Coding timer">
+            <svg class="ring-svg" viewBox="0 0 44 44" aria-hidden="true">
+              <circle cx="22" cy="22" r="18.5" fill="none" stroke="#1E2129" stroke-width="1.75"></circle>
+              <circle cx="22" cy="22" r="18.5" fill="none" stroke="#2EE59D" stroke-width="1.75" stroke-dasharray="116.24" stroke-dashoffset="32.55" stroke-linecap="butt"></circle>
+            </svg>
+            <span class="ring-inner-icon text-mint">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <line x1="5.5" y1="3.5" x2="5.5" y2="12.5"></line>
+                <line x1="10.5" y1="3.5" x2="10.5" y2="12.5"></line>
+              </svg>
+            </span>
+          </button>
+        </div>
+
+        <div class="t-well timer-strip">
+          <div class="timer-left">
+            <span class="live-dot" id="live-dot" aria-hidden="true"></span>
+            <span class="timer-clock" id="timer-clock">12:34</span>
+          </div>
+          <div class="timer-actions">
+            <button class="mini-ctrl" id="btn-pause" type="button">PAUSE</button>
+            <button class="mini-ctrl is-mint" id="btn-done" type="button">DONE</button>
+          </div>
+        </div>
+
+        <div class="t-well matrix-wrap">
+          <div class="led-grid-14" id="grid-coding" aria-label="Deep Coding 14-week LED matrix"></div>
+        </div>
+      </article>
+
+      <!-- 2. MEASURE — Cyan #22D3EE -->
+      <article class="t-card habit-card" data-cat="health">
+        <div class="card-top">
+          <div>
+            <div class="habit-title-row">
+              <svg class="habit-icon text-cyan" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+              </svg>
+              <h2 class="habit-name">Hydration</h2>
+            </div>
+            <div class="habit-meta" id="hydration-meta">1.75 / 2.50 L · 6D</div>
+          </div>
+          <button class="ring-btn" id="hydration-ring-btn" type="button" aria-label="Add hydration increment">
+            <svg class="ring-svg" viewBox="0 0 44 44" aria-hidden="true">
+              <circle cx="22" cy="22" r="18.5" fill="none" stroke="#1E2129" stroke-width="1.75"></circle>
+              <circle id="hydration-arc" cx="22" cy="22" r="18.5" fill="none" stroke="#22D3EE" stroke-width="1.75" stroke-dasharray="116.24" stroke-dashoffset="34.87" stroke-linecap="butt"></circle>
+            </svg>
+            <span class="ring-inner-icon text-cyan">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <line x1="8" y1="3.5" x2="8" y2="12.5"></line>
+                <line x1="3.5" y1="8" x2="12.5" y2="8"></line>
+              </svg>
+            </span>
+          </button>
+        </div>
+
+        <div class="preset-row">
+          <button class="preset-btn" type="button" data-add="0.25">+0.25L</button>
+          <button class="preset-btn" type="button" data-add="0.50">+0.5L</button>
+          <button class="preset-btn" type="button" data-add="1.00">+1.0L</button>
+        </div>
+
+        <div class="t-well matrix-wrap">
+          <div class="led-grid-14" id="grid-hydration" aria-label="Hydration 14-week LED matrix"></div>
+        </div>
+      </article>
+
+      <!-- 3. COUNT — Mint #2EE59D -->
+      <article class="t-card habit-card" data-cat="health">
+        <div class="card-top">
+          <div>
+            <div class="habit-title-row">
+              <svg class="habit-icon text-mint" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"></path>
+              </svg>
+              <h2 class="habit-name">Pushups</h2>
+            </div>
+            <div class="habit-meta">3 / 3 SETS · 9D</div>
+          </div>
+          <button class="ring-btn" type="button" aria-label="Pushups completed">
+            <svg class="ring-svg" viewBox="0 0 44 44" aria-hidden="true">
+              <circle cx="22" cy="22" r="18.5" fill="none" stroke="#2EE59D" stroke-width="1.75"></circle>
+            </svg>
+            <span class="ring-inner-icon text-mint">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <polyline points="3.5 8.5 6.5 11.5 12.5 4.5"></polyline>
+              </svg>
+            </span>
+          </button>
+        </div>
+
+        <div class="t-well matrix-wrap">
+          <div class="led-grid-14" id="grid-pushups" aria-label="Pushups 14-week LED matrix"></div>
+        </div>
+      </article>
+
+      <!-- 4. QUIT LIMIT — Coral #FF5468 -->
+      <article class="t-card habit-card" data-cat="quit">
+        <div class="card-top">
+          <div>
+            <div class="habit-title-row">
+              <svg class="habit-icon text-coral" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path d="M6 3h12M6 21h12M8 3v4l4 5-4 5v4M16 3v4l-4 5 4 5v4"></path>
+              </svg>
+              <h2 class="habit-name">Social Media</h2>
+              <span class="max-tag">[MAX 30M]</span>
+            </div>
+            <div class="habit-meta" id="social-meta">18/30m left · 14D clean</div>
+          </div>
+          <button class="ring-btn" type="button" aria-label="Social Media within limit">
+            <svg class="ring-svg" viewBox="0 0 44 44" aria-hidden="true">
+              <circle cx="22" cy="22" r="18.5" fill="none" stroke="#1E2129" stroke-width="1.75"></circle>
+              <circle cx="22" cy="22" r="18.5" fill="none" stroke="#FF5468" stroke-width="1.75" stroke-dasharray="116.24" stroke-dashoffset="46.5" stroke-linecap="butt"></circle>
+            </svg>
+            <span class="ring-inner-icon text-coral mono" id="social-ring-val" style="font-size: 10px; font-weight: 700;">18m</span>
+          </button>
+        </div>
+
+        <div class="quit-log-row">
+          <button class="quit-chip" type="button" data-use="5">+5m</button>
+          <button class="quit-chip" type="button" data-use="15">+15m</button>
+        </div>
+
+        <div class="t-well matrix-wrap">
+          <div class="led-grid-14" id="grid-social" aria-label="Social Media 14-week LED matrix"></div>
+        </div>
+      </article>
+    </main>
+
+    <!-- Pixel-Identical Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Primary Navigation">
+      <div class="nav-tabs">
+        <a class="nav-tab is-active" href="./01-HomeDashboard.html" aria-current="page">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="3" y="3" width="6" height="6" rx="1"></rect>
+            <rect x="11" y="3" width="6" height="6" rx="1"></rect>
+            <rect x="3" y="11" width="6" height="6" rx="1"></rect>
+            <rect x="11" y="11" width="6" height="6" rx="1"></rect>
+          </svg>
+          <span class="nav-tab-label">Habits</span>
+          <span class="nav-active-dot" aria-hidden="true"></span>
+        </a>
+        <a class="nav-tab" href="./06-InsightsPatterns.html">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <line x1="4" y1="16" x2="4" y2="11"></line>
+            <line x1="10" y1="16" x2="10" y2="5"></line>
+            <line x1="16" y1="16" x2="16" y2="8"></line>
+          </svg>
+          <span class="nav-tab-label">Insights</span>
+        </a>
+        <a class="nav-tab" href="./07-VaultShop.html">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="3.5" y="4.5" width="13" height="11" rx="1.5"></rect>
+            <line x1="3.5" y1="8.5" x2="16.5" y2="8.5"></line>
+            <line x1="8.5" y1="12" x2="11.5" y2="12"></line>
+          </svg>
+          <span class="nav-tab-label">Vault</span>
+        </a>
+      </div>
+      <a class="nav-add-btn" href="./02-CreateHabitTimer.html" aria-label="Create new habit">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <line x1="10" y1="4" x2="10" y2="16"></line>
+          <line x1="4" y1="10" x2="16" y2="10"></line>
+        </svg>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      var opacities = [null, '0.30', '0.65', '1'];
+      function fillMatrix(id, color, pattern, opts) {
+        var el = document.getElementById(id);
+        opts = opts || {};
+        for (var i = 0; i < 98; i++) {
+          var c = document.createElement('div');
+          c.className = 'led-cell';
+          if (opts.freeze === i) {
+            c.classList.add('is-freeze');
+          } else if (opts.miss === i) {
+            c.classList.add('is-miss-dot');
+          } else if (pattern[i] > 0) {
+            c.style.backgroundColor = color;
+            c.style.opacity = opacities[pattern[i]];
+          }
+          el.appendChild(c);
+        }
+      }
+
+      var pCoding = [
+        2,3,1,3,2,0,1, 3,2,3,3,1,2,3, 1,3,3,2,3,2,0, 2,3,3,1,3,3,2,
+        3,2,0,3,3,3,2, 3,1,2,3,3,2,3, 2,3,3,2,1,3,3, 0,3,3,2,3,3,3,
+        3,1,2,3,3,2,3, 3,2,3,3,1,3,3, 0,3,3,2,3,3,1, 2,3,2,3,3,3,3,
+        2,3,3,3,2,1,3, 3,3,2,3,3,3,2
+      ];
+      var pHydro = [
+        1,2,3,2,1,2,0, 2,3,2,1,2,3,2, 3,1,2,3,2,0,2, 2,3,3,1,2,3,2,
+        1,2,3,2,3,2,1, 0,2,3,2,1,3,2, 2,3,1,2,3,2,3, 2,1,3,2,0,2,3,
+        3,2,1,3,2,3,2, 1,2,3,2,3,1,2, 2,3,2,1,3,2,3, 0,2,3,2,3,2,1,
+        2,3,2,3,1,2,3, 2,3,2,3,2,3,2
+      ];
+      var pPush = [
+        3,3,2,3,1,3,3, 2,3,3,3,2,1,3, 3,2,3,3,3,0,3, 3,3,2,3,3,2,3,
+        1,3,3,3,2,3,3, 3,2,3,1,3,3,2, 3,3,3,2,3,3,0, 3,3,2,3,3,3,2,
+        3,1,3,3,2,3,3, 3,3,2,3,3,1,3, 2,3,3,3,2,3,3, 3,2,3,3,3,2,3,
+        3,3,1,3,3,2,3, 3,3,3,2,3,3,3
+      ];
+      var pSocial = [
+        3,3,2,3,3,3,2, 3,3,3,2,3,3,3, 3,2,3,3,3,3,3, 2,3,3,3,3,2,3,
+        3,3,3,2,3,3,3, 3,3,2,3,3,3,3, 2,3,3,3,3,2,3, 3,3,3,3,3,3,2,
+        3,3,3,3,0,3,3, 3,2,3,3,3,3,3, 3,2,3,3,3,3,2, 3,3,3,3,2,3,3,
+        3,3,3,3,3,3,3, 3,3,3,3,3,3,3
+      ];
+
+      fillMatrix('grid-coding', '#2EE59D', pCoding, { freeze: 63 });
+      fillMatrix('grid-hydration', '#22D3EE', pHydro);
+      fillMatrix('grid-pushups', '#2EE59D', pPush);
+      fillMatrix('grid-social', '#FF5468', pSocial, { miss: 60 });
+
+      // Category filtering
+      document.querySelectorAll('.cat-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var cat = tab.dataset.cat;
+          document.querySelectorAll('.cat-tab').forEach(function (t) {
+            t.classList.toggle('is-active', t === tab);
+          });
+          document.querySelectorAll('.habit-card').forEach(function (card) {
+            if (cat === 'all' || card.dataset.cat === cat) card.removeAttribute('hidden');
+            else card.setAttribute('hidden', '');
+          });
+        });
+      });
+
+      // Live timer
+      var sec = 12 * 60 + 34;
+      var running = true;
+      var clock = document.getElementById('timer-clock');
+      var dot = document.getElementById('live-dot');
+      var btnPause = document.getElementById('btn-pause');
+      function fmt(s) {
+        var m = Math.floor(s / 60), r = s % 60;
+        return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+      }
+      btnPause.addEventListener('click', function () {
+        running = !running;
+        btnPause.textContent = running ? 'PAUSE' : 'RESUME';
+        dot.style.opacity = running ? '1' : '0.35';
+      });
+      document.getElementById('btn-done').addEventListener('click', function () {
+        running = false;
+        sec = 0;
+        clock.textContent = '00:00';
+        btnPause.textContent = 'DONE';
+        dot.style.opacity = '0.35';
+      });
+      setInterval(function () {
+        if (running && sec > 0) {
+          sec -= 1;
+          clock.textContent = fmt(sec);
+        }
+      }, 1000);
+
+      // Hydration presets
+      var liters = 1.75;
+      var hydroMeta = document.getElementById('hydration-meta');
+      var hydroArc = document.getElementById('hydration-arc');
+      document.querySelectorAll('.preset-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          liters = Math.min(2.5, +(liters + parseFloat(b.dataset.add)).toFixed(2));
+          hydroMeta.textContent = liters.toFixed(2) + ' / 2.50 L · 6D';
+          var pct = liters / 2.5;
+          hydroArc.style.strokeDashoffset = (116.24 * (1 - pct)).toFixed(2);
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

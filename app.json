@@ -1,45 +1,35 @@
 {
   "expo": {
-    "name": "UpToday",
-    "slug": "uptoday",
-    "scheme": "uptoday",
+    "name": "PulseGrid",
+    "slug": "pulsegrid",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "scheme": "pulsegrid",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0B0D10",
+    "backgroundColor": "#0E0F12",
+    "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.uptoday.app"
+      "supportsTablet": false,
+      "bundleIdentifier": "app.pulsegrid.mobile"
     },
     "android": {
-      "package": "com.uptoday.app",
-      "adaptiveIcon": {
-        "backgroundColor": "#0B0D10",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
+      "package": "app.pulsegrid.mobile",
+      "backgroundColor": "#0E0F12"
     },
     "web": {
-      "favicon": "./assets/favicon.png",
-      "bundler": "metro"
+      "bundler": "metro",
+      "output": "single",
+      "backgroundColor": "#0E0F12"
     },
     "plugins": [
-      [
-        "expo-router",
-        {
-          "headers": {
-            "Cross-Origin-Embedder-Policy": "credentialless",
-            "Cross-Origin-Opener-Policy": "same-origin"
-          }
-        }
-      ],
+      "expo-router",
+      "expo-font",
       "expo-sqlite",
-      "expo-audio",
+      "expo-notifications",
+      "expo-sharing",
       "expo-localization",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-splash-screen"
     ],
     "experiments": {
       "typedRoutes": true

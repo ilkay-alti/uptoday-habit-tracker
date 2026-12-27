@@ -1,0 +1,709 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Obsidian Telemetry — 10 Miss-Reason Sheet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <style>/* Obsidian Telemetry — Controlled Neon Design System (90/8/2 Rule) */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:root {
+  --bg-canvas: #0E0F12;
+  --bg-card: #16181D;
+  --bg-well: #101216;
+  --bg-active: #20232B;
+  --border-hairline: #242730;
+  --ink-chalk: #EFEFE9;
+  --ink-steel: #7E8494;
+  --led-empty: #1E2129;
+
+  --neon-mint: #2EE59D;
+  --neon-cyan: #22D3EE;
+  --neon-coral: #FF5468;
+  --neon-amber: #FFB020;
+
+  --radius-card: 10px;
+  --radius-well: 6px;
+  --radius-cell: 3px;
+
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+html, body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-chalk);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 884px;
+  display: flex;
+  justify-content: center;
+  background-color: var(--bg-canvas);
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 393px;
+  min-height: 884px;
+  background-color: var(--bg-canvas);
+  border-left: 1px solid #1A1C22;
+  border-right: 1px solid #1A1C22;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-mint { color: var(--neon-mint); }
+.text-cyan { color: var(--neon-cyan); }
+.text-coral { color: var(--neon-coral); }
+.text-amber { color: var(--neon-amber); }
+.text-steel { color: var(--ink-steel); }
+.text-chalk { color: var(--ink-chalk); }
+
+/* Cards & Wells */
+.t-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  padding: 14px;
+}
+
+.t-well {
+  background-color: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  padding: 10px;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-steel);
+}
+
+/* Shared 14-week LED Matrix (14 cols x 7 rows = 98 cells) */
+.led-grid-14 {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+}
+
+.led-cell {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-cell);
+  background-color: var(--led-empty);
+  border: 1px solid transparent;
+  position: relative;
+}
+
+.led-cell.is-freeze {
+  background-color: var(--bg-card);
+  border-color: var(--neon-amber);
+}
+
+.led-cell.is-miss-dot::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--ink-steel);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Hardware Toggle */
+.hw-toggle {
+  appearance: none;
+  width: 38px;
+  height: 22px;
+  background-color: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.hw-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background-color: var(--ink-steel);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.hw-toggle.is-on-mint {
+  border-color: var(--neon-mint);
+  background-color: rgba(46, 229, 157, 0.10);
+}
+.hw-toggle.is-on-mint::after {
+  transform: translateX(16px);
+  background-color: var(--neon-mint);
+}
+
+.hw-toggle.is-on-cyan {
+  border-color: var(--neon-cyan);
+  background-color: rgba(34, 211, 238, 0.10);
+}
+.hw-toggle.is-on-cyan::after {
+  transform: translateX(16px);
+  background-color: var(--neon-cyan);
+}
+
+.hw-toggle.is-on-amber {
+  border-color: var(--neon-amber);
+  background-color: rgba(255, 176, 32, 0.10);
+}
+.hw-toggle.is-on-amber::after {
+  transform: translateX(16px);
+  background-color: var(--neon-amber);
+}
+
+.hw-toggle.is-on-coral {
+  border-color: var(--neon-coral);
+  background-color: rgba(255, 84, 104, 0.10);
+}
+.hw-toggle.is-on-coral::after {
+  transform: translateX(16px);
+  background-color: var(--neon-coral);
+}
+
+/* Pixel-Identical Bottom Navigation Bar (Screens 1, 6, 7) */
+.bottom-nav {
+  margin-top: auto;
+  width: 100%;
+  background-color: var(--bg-canvas);
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 18px;
+  z-index: 30;
+}
+
+.nav-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex: 1;
+  gap: 8px;
+  margin-right: 12px;
+}
+
+.nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--ink-steel);
+  position: relative;
+  padding: 2px 0;
+}
+
+.nav-tab.is-active {
+  color: var(--ink-chalk);
+}
+
+.nav-tab svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-tab-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.nav-active-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: var(--neon-mint);
+  margin-top: 1px;
+}
+
+.nav-add-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-well);
+  background-color: var(--ink-chalk);
+  color: var(--bg-canvas);
+  border: 1px solid var(--ink-chalk);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.nav-add-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+/* Sheet Header (Screens 2, 3, 4) */
+.sheet-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
+}
+
+.sheet-cancel {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--ink-steel);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sheet-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-chalk);
+  letter-spacing: -0.01em;
+}
+
+.sheet-save {
+  appearance: none;
+  background-color: var(--neon-mint);
+  color: #071911;
+  border: 1px solid var(--neon-mint);
+  border-radius: var(--radius-well);
+  padding: 6px 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.templates-strip {
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
+}
+
+.templates-strip a,
+.templates-strip button {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--ink-steel);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+/* Form Inputs */
+.t-input {
+  width: 100%;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-well);
+  padding: 9px 11px;
+  color: var(--ink-chalk);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  outline: none;
+}
+
+.t-input:focus {
+  border-color: var(--neon-mint);
+}
+
+/* Dedicated Bottom Action Footer */
+.sticky-cta-bar {
+  margin-top: auto;
+  width: 100%;
+  background-color: var(--bg-canvas);
+  border-top: 1px solid var(--border-hairline);
+  padding: 12px 16px 20px;
+  z-index: 25;
+}
+
+.cta-btn {
+  appearance: none;
+  width: 100%;
+  border-radius: var(--radius-well);
+  padding: 12px 16px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.cta-mint {
+  background-color: var(--neon-mint);
+  color: #071911;
+}
+
+.cta-cyan {
+  background-color: var(--neon-cyan);
+  color: #06181C;
+}
+
+.cta-coral {
+  background-color: var(--neon-coral);
+  color: #1F060A;
+}
+</style>
+  <style>
+    .overlay-frame {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      position: relative;
+      overflow: hidden;
+      min-height: 852px;
+      background-color: var(--bg-canvas);
+    }
+
+    /* Dimmed Home Dashboard Backdrop */
+    .dimmed-backdrop {
+      position: absolute;
+      inset: 0;
+      opacity: 0.30;
+      filter: brightness(0.72);
+      pointer-events: none;
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+    }
+    .dimmed-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(14, 15, 18, 0.35) 0%, rgba(14, 15, 18, 0.85) 45%);
+      pointer-events: none;
+    }
+    .hud-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 18px 16px 12px;
+      gap: 10px;
+    }
+    .hud-date {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: var(--ink-steel);
+      margin-bottom: 2px;
+    }
+    .hud-brand {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-chalk);
+      line-height: 1.1;
+    }
+    .hud-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-well);
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .lvl-bar {
+      width: 40px;
+      height: 2px;
+      background-color: var(--led-empty);
+      border-radius: 1px;
+      overflow: hidden;
+    }
+    .lvl-fill {
+      width: 65%;
+      height: 100%;
+      background-color: var(--neon-mint);
+    }
+    .hud-sep {
+      width: 1px;
+      height: 14px;
+      background-color: var(--border-hairline);
+    }
+    .cat-tabs {
+      display: flex;
+      gap: 20px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .cat-tab {
+      padding: 8px 2px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-steel);
+      border-bottom: 2px solid transparent;
+    }
+    .cat-tab.is-active {
+      color: var(--ink-chalk);
+      border-bottom-color: var(--neon-mint);
+    }
+
+    /* Bottom Sheet */
+    .bottom-sheet {
+      position: relative;
+      z-index: 10;
+      background-color: var(--bg-card);
+      border-top: 1px solid var(--border-hairline);
+      border-radius: 16px 16px 0 0;
+      padding: 10px 16px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .drag-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background-color: #2E323D;
+      margin: 0 auto 2px;
+    }
+    .sheet-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .sheet-h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink-chalk);
+    }
+    .sheet-sub {
+      font-size: 12.5px;
+      color: var(--ink-steel);
+      margin-top: -6px;
+      line-height: 1.4;
+    }
+
+    /* 2x3 Friction Reason Grid */
+    .reason-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .reason-chip {
+      appearance: none;
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-well);
+      padding: 11px 12px;
+      color: var(--ink-chalk);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .reason-chip.is-active {
+      border-color: var(--neon-coral);
+      background-color: rgba(255, 84, 104, 0.08);
+      color: var(--ink-chalk);
+    }
+    .reason-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background-color: transparent;
+    }
+    .reason-chip.is-active .reason-dot {
+      background-color: var(--neon-coral);
+    }
+
+    /* Recessed Amber Freeze Row */
+    .freeze-row {
+      background-color: var(--bg-well);
+      border: 1px solid var(--neon-amber);
+      border-radius: var(--radius-well);
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .freeze-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .freeze-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-chalk);
+    }
+    .freeze-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--neon-amber);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="overlay-frame">
+      <!-- Dimmed Home Dashboard Backdrop -->
+      <div class="dimmed-backdrop" aria-hidden="true">
+        <header class="hud-header">
+          <div>
+            <div class="hud-date">SAT 26 DEC</div>
+            <div class="hud-brand">PulseGrid</div>
+          </div>
+          <div class="hud-strip">
+            <div style="display:flex;flex-direction:column;gap:3px;">
+              <span>LVL 04</span>
+              <div class="lvl-bar"><div class="lvl-fill"></div></div>
+            </div>
+            <span class="hud-sep"></span>
+            <span class="text-amber">❄ 2</span>
+            <span class="hud-sep"></span>
+            <span style="color:#EAB308;">◈ 140</span>
+          </div>
+        </header>
+        <div class="cat-tabs">
+          <span class="cat-tab is-active">All</span>
+          <span class="cat-tab">Focus</span>
+          <span class="cat-tab">Health</span>
+          <span class="cat-tab">Quit</span>
+        </div>
+        <div style="padding:14px 16px;">
+          <div class="t-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-size:15px;font-weight:700;">Deep Coding</div>
+                <div class="mono text-steel" style="font-size:11px;margin-top:2px;">45 MIN · 12D</div>
+              </div>
+              <div style="width:34px;height:34px;border-radius:999px;border:1.75px solid var(--neon-mint);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dimmed-scrim" aria-hidden="true"></div>
+
+      <!-- 1-Tap Miss-Reason Bottom Sheet -->
+      <section class="bottom-sheet" aria-label="Log Miss Reason">
+        <div class="drag-handle" aria-hidden="true"></div>
+
+        <div class="sheet-head">
+          <h1 class="sheet-h1">Missed: Deep Coding</h1>
+          <span class="mono text-steel" style="font-size:11px;font-weight:600;">WED 23 DEC</span>
+        </div>
+        <p class="sheet-sub">Log friction in 1 tap to unlock pattern insights.</p>
+
+        <div class="reason-grid" role="group" aria-label="Miss reasons">
+          <button type="button" class="reason-chip is-active">
+            <span>Tired</span>
+            <span class="reason-dot" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="reason-chip">
+            <span>Schedule Shift</span>
+            <span class="reason-dot" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="reason-chip">
+            <span>No Time</span>
+            <span class="reason-dot" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="reason-chip">
+            <span>Forgot</span>
+            <span class="reason-dot" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="reason-chip">
+            <span>Sick</span>
+            <span class="reason-dot" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="reason-chip">
+            <span>Low Energy</span>
+            <span class="reason-dot" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <input class="t-input" type="text" placeholder="Add short note..." aria-label="Optional friction note" style="background-color: var(--bg-well);">
+
+        <div class="freeze-row">
+          <div class="freeze-copy">
+            <span class="freeze-title">Protect 12d streak?</span>
+            <span class="freeze-meta">Use 1 Freeze Token (❄ 2 left)</span>
+          </div>
+          <button type="button" class="hw-toggle is-on-amber" aria-pressed="true" aria-label="Use 1 Freeze Token"></button>
+        </div>
+
+        <a class="cta-btn cta-mint" href="./01-HomeDashboard.html" style="text-align:center;text-decoration:none;display:block;">Save Log</a>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('.reason-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.reason-chip').forEach((c) => c.classList.remove('is-active'));
+        chip.classList.add('is-active');
+      });
+    });
+    const freezeToggle = document.querySelector('.hw-toggle');
+    freezeToggle.addEventListener('click', () => {
+      const next = !freezeToggle.classList.contains('is-on-amber');
+      freezeToggle.classList.toggle('is-on-amber', next);
+      freezeToggle.setAttribute('aria-pressed', String(next));
+    });
+  </script>
+
+
+</body></html>

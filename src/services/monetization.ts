@@ -1,105 +1,70 @@
-export type ProPlanId = 'pro_monthly' | 'pro_annual' | 'pro_lifetime';
+export type SubscriptionPlan = 'monthly' | 'yearly' | 'lifetime';
 
-export interface ProOffering {
-  id: ProPlanId;
-  period: 'monthly' | 'annual' | 'lifetime';
-  priceDisplay: string;
-  savingsBadge?: string;
+export const FREE_TIER_LIMITS = {
+  maxActiveHabits: 4,
+  maxRemindersPerHabit: 1,
+} as const;
+
+export const PRO_TIER_LIMITS = {
+  maxActiveHabits: Number.POSITIVE_INFINITY,
+  maxRemindersPerHabit: 3,
+} as const;
+
+export const INTERSTITIAL_POLICY = {
+  maxPerSession: 1,
+  cooldownMs: 5 * 60 * 1000, // 5 minutes
+} as const;
+
+export interface MonetizationAdapter {
+  purchasePlan(plan: SubscriptionPlan): Promise<{ success: boolean; plan: SubscriptionPlan }>;
+  restorePurchases(): Promise<{ isPro: boolean }>;
+  showRewardedAd(): Promise<{ rewarded: boolean; coins: number }>;
+  showInterstitialAd(): Promise<{ shown: boolean }>;
 }
 
-export interface ProEntitlement {
+/** Dev/mock adapter wired identically to RevenueCat + AdMob signatures. */
+export const mockMonetizationAdapter: MonetizationAdapter = {
+  async purchasePlan(plan) {
+    return { success: true, plan };
+  },
+  async restorePurchases() {
+    return { isPro: false };
+  },
+  async showRewardedAd() {
+    return { rewarded: true, coins: 25 };
+  },
+  async showInterstitialAd() {
+    return { shown: true };
+  },
+};
+
+export function canCreateMoreHabits(activeCount: number, isPro: boolean): boolean {
+  if (isPro) return true;
+  return activeCount < FREE_TIER_LIMITS.maxActiveHabits;
+}
+
+export function getMaxReminders(isPro: boolean): number {
+  return isPro
+    ? PRO_TIER_LIMITS.maxRemindersPerHabit
+    : FREE_TIER_LIMITS.maxRemindersPerHabit;
+}
+
+export function canShowInterstitial(params: {
   isPro: boolean;
-  activePlanId: ProPlanId | null;
-  proExpiresAt: string | null; // null + isPro=true => Lifetime
+  sessionCount: number;
+  lastShownAt: number | null;
+  nowMs: number;
+  trigger: 'check_in' | 'navigation' | 'share_complete';
+}): boolean {
+  if (params.isPro) return false;
+  // NEVER show interstitials during daily check-ins
+  if (params.trigger === 'check_in') return false;
+  if (params.sessionCount >= INTERSTITIAL_POLICY.maxPerSession) return false;
+  if (
+    params.lastShownAt !== null &&
+    params.nowMs - params.lastShownAt < INTERSTITIAL_POLICY.cooldownMs
+  ) {
+    return false;
+  }
+  return true;
 }
-
-export interface IMonetizationService {
-  getOfferings(): Promise<readonly ProOffering[]>;
-  getEntitlement(): Promise<ProEntitlement>;
-  purchasePlan(planId: ProPlanId): Promise<ProEntitlement>;
-  restorePurchases(): Promise<ProEntitlement>;
-}
-
-const DEFAULT_OFFERINGS: readonly ProOffering[] = [
-  { id: 'pro_monthly', period: 'monthly', priceDisplay: '$4.99' },
-  { id: 'pro_annual', period: 'annual', priceDisplay: '$34.99', savingsBadge: '-42%' },
-  { id: 'pro_lifetime', period: 'lifetime', priceDisplay: '$79.99' },
-];
-
-export class MockMonetizationService implements IMonetizationService {
-  private entitlement: ProEntitlement = {
-    isPro: false,
-    activePlanId: null,
-    proExpiresAt: null,
-  };
-
-  async getOfferings(): Promise<readonly ProOffering[]> {
-    return DEFAULT_OFFERINGS;
-  }
-
-  async getEntitlement(): Promise<ProEntitlement> {
-    return { ...this.entitlement };
-  }
-
-  async purchasePlan(planId: ProPlanId): Promise<ProEntitlement> {
-    const now = Date.now();
-    const expiresAt =
-      planId === 'pro_lifetime'
-        ? null
-        : new Date(
-            now + (planId === 'pro_annual' ? 365 : 30) * 24 * 60 * 60 * 1000
-          ).toISOString();
-
-    this.entitlement = {
-      isPro: true,
-      activePlanId: planId,
-      proExpiresAt: expiresAt,
-    };
-    return { ...this.entitlement };
-  }
-
-  async restorePurchases(): Promise<ProEntitlement> {
-    return { ...this.entitlement };
-  }
-}
-
-export class RevenueCatMonetizationService implements IMonetizationService {
-  readonly apiKey: string;
-  private readonly fallback = new MockMonetizationService();
-
-  constructor(apiKey: string) {
-    this.apiKey = apiKey;
-  }
-
-  async getOfferings(): Promise<readonly ProOffering[]> {
-    // Native CNG build hook: delegates to react-native-purchases when linked
-    return this.fallback.getOfferings();
-  }
-
-  async getEntitlement(): Promise<ProEntitlement> {
-    return this.fallback.getEntitlement();
-  }
-
-  async purchasePlan(planId: ProPlanId): Promise<ProEntitlement> {
-    return this.fallback.purchasePlan(planId);
-  }
-
-  async restorePurchases(): Promise<ProEntitlement> {
-    return this.fallback.restorePurchases();
-  }
-}
-
-export function createMonetizationService(options: {
-  isExpoGo: boolean;
-  apiKey?: string;
-}): IMonetizationService {
-  if (!options.isExpoGo && options.apiKey) {
-    return new RevenueCatMonetizationService(options.apiKey);
-  }
-  return new MockMonetizationService();
-}
-
-export const monetizationService: IMonetizationService = createMonetizationService({
-  isExpoGo: true,
-  apiKey: process.env.EXPO_PUBLIC_REVENUECAT_API_KEY,
-});

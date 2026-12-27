@@ -1,62 +1,175 @@
-import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Flame, Pencil, Play, Trash2 } from 'lucide-react-native';
-import { useTranslation } from 'react-i18next';
+import {
+  Archive,
+  ChevronLeft,
+  ChevronRight,
+  MoreHorizontal,
+  Pencil,
+  RotateCcw,
+  Share2,
+  Trash2,
+} from 'lucide-react-native';
+import { useMemo, useState } from 'react';
 import {
   Alert,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { SkiaHeatmapGrid } from '@/components/heatmap/SkiaHeatmapGrid';
-import { HabitIcon } from '@/components/ui/HabitIcon';
-import {
-  deleteHabit,
-  getHabitDetail,
-  logHabitActivity,
-} from '@/db/repositories/habitsRepo';
-import { calculateLevelProgress } from '@/engine/gamification';
-import { formatTotalDuration } from '@/engine/heatmap';
-import { useAppStore } from '@/store/useAppStore';
-import {
-  colors,
-  heatmapPalettes,
-  radii,
-  rankAccentColors,
-  spacing,
-  typography,
-  type HeatmapPaletteId,
-} from '@/theme/tokens';
-
-const QUICK_LOG_MINUTES = [15, 30, 45, 60] as const;
+import { formatNumber } from '@/components/habit/formatters';
+import { LEDMatrixGrid } from '@/components/heatmap/LEDMatrixGrid';
+import { MonoText } from '@/components/ui/MonoText';
+import { TactileCard } from '@/components/ui/TactileCard';
+import type { HabitLog } from '@/data/types';
+import { getMonthMatrix, parseDateKey, toDateKey } from '@/domain/dateUtils';
+import { calculateHabitTelemetry } from '@/domain/streakEngine';
+import { useI18n } from '@/i18n';
+import { useGamificationStore } from '@/stores/useGamificationStore';
+import { useHabitStore } from '@/stores/useHabitStore';
+import { useSettingsStore } from '@/stores/useSettingsStore';
+import { getThemePalette } from '@/theme/themes';
+import { fontFamilies, hexToRgba, radii, spacing, typography } from '@/theme/tokens';
 
 export default function HabitDetailScreen() {
-  const { t } = useTranslation();
+  const { t, dict } = useI18n();
+  const palette = getThemePalette(useSettingsStore((s) => s.theme));
+  const weekStartsOn = useSettingsStore((s) => s.weekStartsOn);
+  const partialCounts = useSettingsStore((s) => s.partialCountsForStreak);
   const { id } = useLocalSearchParams<{ id: string }>();
-  const selectedYear = useAppStore((s) => s.selectedYear);
-  const dataRevision = useAppStore((s) => s.dataRevision);
 
-  const { data } = useQuery({
-    queryKey: ['habit-detail', id, selectedYear, dataRevision],
-    queryFn: () => (id ? getHabitDetail(id, selectedYear) : Promise.resolve(null)),
-    enabled: Boolean(id),
-  });
+  const habits = useHabitStore((s) => s.habits);
+  const archivedHabits = useHabitStore((s) => s.archivedHabits);
+  const allLogs = useHabitStore((s) => s.logs);
+  const logValue = useHabitStore((s) => s.logValue);
+  const applyFreeze = useHabitStore((s) => s.applyFreeze);
+  const archiveHabit = useHabitStore((s) => s.archiveHabit);
+  const deleteHabit = useHabitStore((s) => s.deleteHabit);
+  const freezeTokens = useGamificationStore((s) => s.freezeTokens);
 
-  if (!data) {
-    return <SafeAreaView style={styles.container} />;
+  const habit = useMemo(
+    () => [...habits, ...archivedHabits].find((h) => h.id === id) ?? null,
+    [archivedHabits, habits, id]
+  );
+
+  const habitLogs = useMemo(
+    () =>
+      allLogs
+        .filter((l) => l.habitId === id)
+        .sort((a, b) => (a.date < b.date ? 1 : -1)),
+    [allLogs, id]
+  );
+
+  const logByDate = useMemo(() => {
+    const map = new Map<string, HabitLog>();
+    for (const l of habitLogs) {
+      map.set(l.date, l);
+    }
+    return map;
+  }, [habitLogs]);
+
+  const now = useMemo(() => new Date(), []);
+  const todayKey = toDateKey(now);
+  const [viewYear, setViewYear] = useState(now.getFullYear());
+  const [viewMonth, setViewMonth] = useState(now.getMonth());
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const [editingDate, setEditingDate] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState('');
+  const [editNote, setEditNote] = useState('');
+
+  const telemetry = useMemo(
+    () =>
+      habit
+        ? calculateHabitTelemetry(habit, habitLogs, todayKey, {
+            partialCountsForStreak: partialCounts,
+          })
+        : null,
+    [habit, habitLogs, partialCounts, todayKey]
+  );
+
+  const calendarWeeks = useMemo(
+    () => getMonthMatrix(viewYear, viewMonth, todayKey, weekStartsOn),
+    [todayKey, viewMonth, viewYear, weekStartsOn]
+  );
+
+  if (!habit || !telemetry) {
+    return (
+      <SafeAreaView style={[styles.root, { backgroundColor: palette.canvas }]} edges={['top']}>
+        <View style={styles.topBar}>
+          <Pressable
+            onPress={() => router.back()}
+            style={[styles.iconBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+          >
+            <ChevronLeft size={18} color={palette.textPrimary} />
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
   }
 
-  const { habit, logs, heatmap, totalMinutesAllTime } = data;
-  const palette =
-    heatmapPalettes[habit.colorPaletteId as HeatmapPaletteId] ?? heatmapPalettes.emerald_core;
-  const progress = calculateLevelProgress(habit.habitXp);
-  const rankColor = rankAccentColors[progress.rank];
+  const totalFormatted = (() => {
+    if (habit.type === 'QUIT' && habit.moneySavedPerDay && habit.moneySavedPerDay > 0) {
+      return `₺${Math.round(telemetry.completedDays * habit.moneySavedPerDay)}`;
+    }
+    if (habit.trackingMode === 'DURATION' && habit.type === 'BUILD') {
+      const hrs = Math.round(telemetry.totalValue / 60);
+      return t('common.hoursShort', { count: hrs });
+    }
+    if (habit.trackingMode === 'BINARY') {
+      return String(telemetry.completedDays);
+    }
+    return `${formatNumber(telemetry.totalValue, habit.decimalPrecision)}${habit.unit ? habit.unit : ''}`;
+  })();
+
+  const weekdayHeaders =
+    weekStartsOn === 1
+      ? dict.weekdaysNarrow
+      : [dict.weekdaysNarrow[6], ...dict.weekdaysNarrow.slice(0, 6)];
+
+  const shiftMonth = (delta: number) => {
+    const dt = new Date(viewYear, viewMonth + delta, 1);
+    setViewYear(dt.getFullYear());
+    setViewMonth(dt.getMonth());
+  };
+
+  const openDayEditor = (dateKey: string) => {
+    const existing = logByDate.get(dateKey);
+    setEditingDate(dateKey);
+    setEditValue(
+      existing && existing.status !== 'FROZEN'
+        ? String(existing.value)
+        : String(habit.type === 'QUIT' && habit.quitSubmode === 'ABSTAIN' ? 0 : habit.targetValue)
+    );
+    setEditNote(existing?.note ?? '');
+  };
+
+  const handleSaveDay = async () => {
+    if (!editingDate) return;
+    const numeric = Number(editValue.replace(',', '.'));
+    const safe = Number.isNaN(numeric) ? 0 : Math.max(0, numeric);
+    await logValue(habit.id, editingDate, safe, editNote);
+    setEditingDate(null);
+  };
+
+  const handleQuickFreeze = async (dateKey: string) => {
+    if (freezeTokens <= 0) {
+      Alert.alert(t('miss.noTokens'), '', [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('tabs.vault'), onPress: () => router.push('/(tabs)/vault') },
+      ]);
+      return;
+    }
+    await applyFreeze(habit.id, dateKey);
+  };
 
   const handleDelete = () => {
-    Alert.alert(t('habits.deleteConfirmTitle'), t('habits.deleteConfirmBody'), [
+    setMenuOpen(false);
+    Alert.alert(t('detail.confirmDeleteTitle'), t('detail.confirmDeleteBody'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),
@@ -68,293 +181,682 @@ export default function HabitDetailScreen() {
     ]);
   };
 
+  const formatLogValue = (log: HabitLog) => {
+    if (habit.trackingMode === 'BINARY') {
+      return log.status === 'DONE' ? '1/1' : '0/1';
+    }
+    const u = habit.unit === 'min' ? 'm' : (habit.unit ?? '');
+    return `${formatNumber(log.value, habit.decimalPrecision)}/${formatNumber(habit.targetValue, habit.decimalPrecision)}${u}`;
+  };
+
+  const formatShortDate = (dateKey: string) => {
+    const dt = parseDateKey(dateKey);
+    return `${dict.monthsShort[dt.getMonth()] ?? ''} ${dt.getDate()}`;
+  };
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={8}>
-          <ArrowLeft size={20} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {habit.name}
-        </Text>
-        <View style={styles.headerActions}>
+    <SafeAreaView style={[styles.root, { backgroundColor: palette.canvas }]} edges={['top']}>
+      {/* Top Bar */}
+      <View style={styles.topBar}>
+        <View style={styles.leftHeader}>
+          <Pressable
+            onPress={() => router.back()}
+            style={[styles.iconBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+          >
+            <ChevronLeft size={18} color={palette.textPrimary} />
+          </Pressable>
+          <Text
+            style={[typography.title, styles.headerTitle, { color: palette.textPrimary }]}
+            numberOfLines={1}
+          >
+            {habit.title}
+          </Text>
+        </View>
+
+        <View style={styles.rightBtns}>
           <Pressable
             onPress={() =>
-              router.push({ pathname: '/habit/create', params: { editId: habit.id } })
+              router.push({ pathname: '/modals/share-card', params: { habitId: habit.id } })
             }
-            hitSlop={8}
+            style={[styles.iconBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
           >
-            <Pencil size={18} color={colors.textSecondary} />
+            <Share2 size={15} color={palette.textPrimary} />
           </Pressable>
-          <Pressable onPress={handleDelete} hitSlop={8}>
-            <Trash2 size={18} color={colors.danger} />
+          <Pressable
+            onPress={() =>
+              router.push({ pathname: '/modals/create-habit', params: { editId: habit.id } })
+            }
+            style={[styles.iconBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+          >
+            <Pencil size={15} color={palette.textPrimary} />
+          </Pressable>
+          <Pressable
+            onPress={() => setMenuOpen(true)}
+            style={[styles.iconBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+          >
+            <MoreHorizontal size={16} color={palette.textPrimary} />
           </Pressable>
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
-        {/* Rank & Mastery Card */}
-        <View style={styles.card}>
-          <View style={styles.identityRow}>
-            <View style={[styles.iconBox, { borderColor: palette.accent }]}>
-              <HabitIcon name={habit.icon} size={22} color={palette.accent} />
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* 4-Tile Telemetry Row */}
+        <View style={styles.telemetryRow}>
+          <TactileCard style={styles.telTile}>
+            <MonoText variant="big" style={{ color: habit.color, fontSize: 19 }}>
+              {t('common.daysShort', { count: telemetry.currentStreak })}
+            </MonoText>
+            <MonoText variant="label" style={[styles.telLabel, { color: palette.textSecondary }]}>
+              {t('detail.streak')}
+            </MonoText>
+          </TactileCard>
+          <TactileCard style={styles.telTile}>
+            <MonoText variant="big" style={{ color: palette.textPrimary, fontSize: 19 }}>
+              {t('common.daysShort', { count: telemetry.bestStreak })}
+            </MonoText>
+            <MonoText variant="label" style={[styles.telLabel, { color: palette.textSecondary }]}>
+              {t('detail.best')}
+            </MonoText>
+          </TactileCard>
+          <TactileCard style={styles.telTile}>
+            <MonoText variant="big" style={{ color: palette.textPrimary, fontSize: 19 }}>
+              {telemetry.rate30d}%
+            </MonoText>
+            <MonoText variant="label" style={[styles.telLabel, { color: palette.textSecondary }]}>
+              {t('detail.rate30d')}
+            </MonoText>
+          </TactileCard>
+          <TactileCard style={styles.telTile}>
+            <MonoText variant="big" style={{ color: palette.textPrimary, fontSize: 19 }} numberOfLines={1}>
+              {totalFormatted}
+            </MonoText>
+            <MonoText variant="label" style={[styles.telLabel, { color: palette.textSecondary }]}>
+              {t('detail.total')}
+            </MonoText>
+          </TactileCard>
+        </View>
+
+        {/* Full-Year 52-Week LED Matrix */}
+        <TactileCard style={styles.card}>
+          <View style={styles.cardHeader}>
+            <MonoText variant="label" style={{ color: palette.textSecondary }}>
+              {t('detail.yearMatrix', { year: viewYear })}
+            </MonoText>
+            <MonoText variant="label" style={{ color: palette.textSecondary }}>
+              {t('detail.matrixMeta', { count: telemetry.frozenCount })}
+            </MonoText>
+          </View>
+          <LEDMatrixGrid
+            habit={habit}
+            logs={habitLogs}
+            todayKey={todayKey}
+            weekCount={52}
+            showMonthLabels
+            scrollable
+            onPressCell={(dk, isFuture) => {
+              if (!isFuture) openDayEditor(dk);
+            }}
+          />
+        </TactileCard>
+
+        {/* Interactive Monthly Retroactive Calendar */}
+        <TactileCard style={styles.card}>
+          <View style={styles.cardHeader}>
+            <View style={styles.calHeaderLeft}>
+              <MonoText variant="label" style={{ color: palette.textSecondary }}>
+                {dict.monthsShort[viewMonth]} {viewYear} · {t('detail.retroLog')}
+              </MonoText>
+              <Pressable
+                onPress={() => shiftMonth(-1)}
+                style={[styles.arrowBtn, { backgroundColor: palette.recessed, borderColor: palette.border }]}
+              >
+                <ChevronLeft size={13} color={palette.textSecondary} />
+              </Pressable>
+              <Pressable
+                onPress={() => shiftMonth(1)}
+                style={[styles.arrowBtn, { backgroundColor: palette.recessed, borderColor: palette.border }]}
+              >
+                <ChevronRight size={13} color={palette.textSecondary} />
+              </Pressable>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.habitName}>{habit.name}</Text>
-              <Text style={[styles.rankText, { color: rankColor }]}>
-                {t('common.levelShort', { level: progress.level })} ·{' '}
-                {t(`gamification.ranks.${progress.rank}`)}
-              </Text>
-            </View>
-            <View style={styles.streakBadge}>
-              <Flame size={16} color={colors.streak} fill={colors.streak} />
-              <Text style={styles.streakCount}>{habit.currentStreak}</Text>
-            </View>
+            <MonoText variant="label" style={{ color: palette.textSecondary, fontSize: 9.5 }}>
+              {t('detail.tapDay')}
+            </MonoText>
           </View>
 
-          <View style={styles.xpTrack}>
-            <View
+          <View style={styles.weekRow}>
+            {weekdayHeaders.map((wd, idx) => (
+              <MonoText
+                key={`wd-${idx}`}
+                variant="label"
+                style={[styles.weekCell, { color: palette.textSecondary }]}
+              >
+                {wd}
+              </MonoText>
+            ))}
+          </View>
+
+          <View style={styles.calBody}>
+            {calendarWeeks.map((week, wIdx) => (
+              <View key={`wk-${wIdx}`} style={styles.calRow}>
+                {week.map((day) => {
+                  if (!day.inCurrentMonth) {
+                    return <View key={day.date} style={styles.daySpacer} />;
+                  }
+                  const log = logByDate.get(day.date);
+                  const isDone = log?.status === 'DONE';
+                  const isPartial = log?.status === 'PARTIAL';
+                  const isFrozen = log?.status === 'FROZEN';
+                  const isGrace = log?.status === 'GRACE';
+                  const isMissedReason =
+                    log?.status === 'MISSED' &&
+                    Boolean(log.missReason || (log.note && log.note.trim().length > 0));
+
+                  const bg = isDone
+                    ? hexToRgba(habit.color, 0.16)
+                    : isPartial
+                      ? hexToRgba(habit.color, 0.08)
+                      : isGrace
+                        ? hexToRgba(palette.amber, 0.14)
+                        : palette.recessed;
+
+                  const borderColor = day.isToday
+                    ? habit.color
+                    : isFrozen
+                      ? palette.amber
+                      : isDone
+                        ? hexToRgba(habit.color, 0.42)
+                        : isGrace
+                          ? hexToRgba(palette.amber, 0.55)
+                          : palette.borderSubtle;
+
+                  return (
+                    <Pressable
+                      key={day.date}
+                      disabled={day.isFuture}
+                      onPress={() => openDayEditor(day.date)}
+                      style={[
+                        styles.dayCell,
+                        {
+                          backgroundColor: bg,
+                          borderColor,
+                          borderWidth: day.isToday || isFrozen ? 1.4 : 1,
+                          opacity: day.isFuture ? 0.35 : 1,
+                        },
+                      ]}
+                    >
+                      <MonoText
+                        variant="small"
+                        style={{
+                          color: day.isToday
+                            ? habit.color
+                            : isFrozen
+                              ? palette.amber
+                              : palette.textPrimary,
+                        }}
+                      >
+                        {day.dayNumber}
+                      </MonoText>
+                      {isMissedReason ? (
+                        <View style={[styles.missDot, { backgroundColor: palette.coral }]} />
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
+          </View>
+        </TactileCard>
+
+        {/* Daily Logs & Friction Notes */}
+        <TactileCard style={styles.card}>
+          <MonoText variant="label" style={{ color: palette.textSecondary }}>
+            {t('detail.dailyLogsTitle')}
+          </MonoText>
+
+          {habitLogs.length === 0 ? (
+            <Text style={[typography.bodySmall, { color: palette.textSecondary }]}>
+              {t('detail.noLogs')}
+            </Text>
+          ) : (
+            habitLogs.slice(0, 25).map((log) => {
+              const statusColor =
+                log.status === 'DONE'
+                  ? habit.color
+                  : log.status === 'PARTIAL'
+                    ? palette.accent
+                    : log.status === 'FROZEN' || log.status === 'GRACE'
+                      ? palette.amber
+                      : palette.coral;
+
+              const statusText =
+                log.status === 'DONE'
+                  ? t('detail.statusDone')
+                  : log.status === 'PARTIAL'
+                    ? t('detail.statusPartial')
+                    : log.status === 'FROZEN'
+                      ? t('detail.statusFrozen')
+                      : log.status === 'GRACE'
+                        ? t('detail.statusGrace')
+                        : t('detail.statusMissed');
+
+              return (
+                <Pressable
+                  key={log.id}
+                  onPress={() => openDayEditor(log.date)}
+                  style={[
+                    styles.logWell,
+                    { backgroundColor: palette.recessed, borderColor: palette.borderSubtle },
+                  ]}
+                >
+                  <View style={styles.logTop}>
+                    <MonoText variant="small" style={{ color: palette.textPrimary }}>
+                      {formatShortDate(log.date)} · {formatLogValue(log)}
+                    </MonoText>
+                    <MonoText
+                      variant="label"
+                      style={{ color: statusColor, fontSize: 10, letterSpacing: 0.4 }}
+                      numberOfLines={1}
+                    >
+                      {statusText}
+                    </MonoText>
+                  </View>
+
+                  {log.note ? (
+                    <Text style={[typography.bodySmall, { color: palette.textSecondary }]}>
+                      {log.note}
+                    </Text>
+                  ) : null}
+
+                  {log.status === 'MISSED' ? (
+                    <View style={styles.logBadges}>
+                      {log.missReason ? (
+                        <View
+                          style={[
+                            styles.reasonChip,
+                            {
+                              backgroundColor: hexToRgba(palette.coral, 0.1),
+                              borderColor: hexToRgba(palette.coral, 0.5),
+                            },
+                          ]}
+                        >
+                          <MonoText variant="small" style={{ color: palette.coral, fontSize: 10.5 }}>
+                            {t(`miss.tags.${log.missReason}`)}
+                          </MonoText>
+                        </View>
+                      ) : null}
+                      <Pressable
+                        onPress={() => {
+                          void handleQuickFreeze(log.date);
+                        }}
+                        style={[
+                          styles.freezeBtn,
+                          {
+                            backgroundColor: hexToRgba(palette.amber, 0.1),
+                            borderColor: palette.amber,
+                          },
+                        ]}
+                      >
+                        <MonoText variant="small" style={{ color: palette.amber, fontSize: 10.5 }}>
+                          {t('detail.applyFreeze')}
+                        </MonoText>
+                      </Pressable>
+                    </View>
+                  ) : null}
+                </Pressable>
+              );
+            })
+          )}
+        </TactileCard>
+      </ScrollView>
+
+      {/* Overflow Menu */}
+      <Modal
+        visible={menuOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuOpen(false)}
+      >
+        <Pressable style={styles.backdrop} onPress={() => setMenuOpen(false)}>
+          <View
+            style={[
+              styles.menuSheet,
+              { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
+            <Pressable
+              onPress={() => {
+                setMenuOpen(false);
+                void archiveHabit(habit.id, !habit.archived).then(() => router.back());
+              }}
+              style={styles.menuItem}
+            >
+              {habit.archived ? (
+                <RotateCcw size={16} color={palette.textPrimary} />
+              ) : (
+                <Archive size={16} color={palette.textPrimary} />
+              )}
+              <Text style={[typography.body, { color: palette.textPrimary }]}>
+                {habit.archived ? t('common.unarchive') : t('common.archive')}
+              </Text>
+            </Pressable>
+
+            <View style={{ height: 1, backgroundColor: palette.borderSubtle }} />
+
+            <Pressable onPress={handleDelete} style={styles.menuItem}>
+              <Trash2 size={16} color={palette.coral} />
+              <Text style={[typography.body, { color: palette.coral }]}>
+                {t('common.delete')}
+              </Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
+
+      {/* Retroactive Day Log Editor Modal */}
+      <Modal
+        visible={editingDate !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEditingDate(null)}
+      >
+        <Pressable style={styles.centerBackdrop} onPress={() => setEditingDate(null)}>
+          <Pressable
+            style={[
+              styles.editorCard,
+              { backgroundColor: palette.surface, borderColor: palette.border },
+            ]}
+          >
+            <View style={styles.cardHeader}>
+              <Text style={[typography.heading, { color: palette.textPrimary }]}>
+                {t('detail.editValueTitle')}
+              </Text>
+              <MonoText variant="small" style={{ color: palette.textSecondary }}>
+                {editingDate ? formatShortDate(editingDate) : ''}
+              </MonoText>
+            </View>
+
+            <TextInput
+              value={editValue}
+              onChangeText={setEditValue}
+              keyboardType="decimal-pad"
+              placeholder="0"
+              placeholderTextColor={palette.textSecondary}
               style={[
-                styles.xpFill,
+                styles.monoInput,
                 {
-                  width: `${Math.round(progress.progressRatio * 100)}%`,
-                  backgroundColor: palette.accent,
+                  backgroundColor: palette.recessed,
+                  borderColor: palette.border,
+                  color: palette.textPrimary,
                 },
               ]}
             />
-          </View>
-          <View style={styles.xpLabels}>
-            <Text style={styles.metaText}>
-              {progress.currentLevelXp} / {progress.nextLevelXp} {t('common.xp')}
-            </Text>
-            <Text style={styles.metaText}>{formatTotalDuration(totalMinutesAllTime)}</Text>
-          </View>
 
-          <SkiaHeatmapGrid heatmap={heatmap} paletteId={habit.colorPaletteId} />
-        </View>
+            <TextInput
+              value={editNote}
+              onChangeText={setEditNote}
+              placeholder={t('miss.notePlaceholder')}
+              placeholderTextColor={palette.textSecondary}
+              style={[
+                styles.noteInput,
+                {
+                  backgroundColor: palette.recessed,
+                  borderColor: palette.border,
+                  color: palette.textPrimary,
+                },
+              ]}
+            />
 
-        {/* Focus Timer Launch */}
-        <Pressable
-          onPress={() =>
-            router.push({ pathname: '/focus/[habitId]', params: { habitId: habit.id } })
-          }
-          style={[styles.focusLaunchBtn, { backgroundColor: palette.accent }]}
-        >
-          <Play size={16} color={colors.textInverse} fill={colors.textInverse} />
-          <Text style={styles.focusLaunchText}>{t('habits.startFocus')}</Text>
-        </Pressable>
-
-        {/* Quick Manual Log */}
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>{t('habits.quickLogTitle')}</Text>
-          <View style={styles.quickRow}>
-            {QUICK_LOG_MINUTES.map((mins) => (
+            {editingDate ? (
               <Pressable
-                key={mins}
                 onPress={() => {
-                  void logHabitActivity({
-                    habitId: habit.id,
-                    durationMinutes: mins,
-                    source: 'manual',
+                  const targetDate = editingDate;
+                  setEditingDate(null);
+                  router.push({
+                    pathname: '/modals/miss-reason',
+                    params: { habitId: habit.id, date: targetDate },
                   });
                 }}
-                style={styles.quickChip}
+                style={[
+                  styles.missLink,
+                  { backgroundColor: hexToRgba(palette.amber, 0.08), borderColor: palette.amber },
+                ]}
               >
-                <Text style={styles.quickChipText}>
-                  +{t('common.minutesShort', { count: mins })}
+                <MonoText variant="small" style={{ color: palette.amber }}>
+                  {t('miss.tags.TIRED')} / {t('detail.applyFreeze')}
+                </MonoText>
+              </Pressable>
+            ) : null}
+
+            <View style={styles.editorActions}>
+              <Pressable
+                onPress={() => setEditingDate(null)}
+                style={[styles.editorBtn, { backgroundColor: palette.recessed, borderColor: palette.border }]}
+              >
+                <Text style={[typography.bodySmall, { color: palette.textSecondary }]}>
+                  {t('common.cancel')}
                 </Text>
               </Pressable>
-            ))}
-          </View>
-        </View>
-
-        {/* Recent Logs */}
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>{t('habits.logHistoryTitle')}</Text>
-          {logs.length === 0 ? (
-            <Text style={styles.emptyLogs}>{t('habits.noLogsYet')}</Text>
-          ) : (
-            logs.slice(0, 20).map((log) => (
-              <View key={log.id} style={styles.logRow}>
-                <View>
-                  <Text style={styles.logDate}>{log.dateKey}</Text>
-                  <Text style={styles.logSource}>
-                    {log.source.toUpperCase()}
-                    {log.wasCritical ? ' · CRIT 2x' : ''}
-                  </Text>
-                </View>
-                <View style={styles.logRight}>
-                  <Text style={styles.logMins}>
-                    {t('common.minutesShort', { count: log.durationMinutes })}
-                  </Text>
-                  <Text style={styles.logRewards}>
-                    +{log.xpEarned} XP · +{log.coinsEarned}
-                  </Text>
-                </View>
-              </View>
-            ))
-          )}
-        </View>
-      </ScrollView>
+              <Pressable
+                onPress={() => {
+                  void handleSaveDay();
+                }}
+                style={[styles.editorBtn, { backgroundColor: habit.color, borderColor: habit.color }]}
+              >
+                <Text style={[typography.bodySmall, { color: palette.onAccent }]}>
+                  {t('common.save')}
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  header: {
+  root: { flex: 1 },
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    paddingVertical: spacing.xs + 2,
+    gap: 10,
+  },
+  leftHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
   },
   headerTitle: {
-    ...typography.h2,
-    color: colors.textPrimary,
-    flex: 1,
-    textAlign: 'center',
-    marginHorizontal: spacing.sm,
+    flexShrink: 1,
   },
-  headerActions: {
+  rightBtns: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 7,
   },
-  content: {
-    padding: spacing.md,
+  iconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: radii.well,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scroll: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xl,
     gap: spacing.sm,
-    paddingBottom: spacing.xxl,
+  },
+  telemetryRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  telTile: {
+    flex: 1,
+    padding: 10,
+    gap: 3,
+  },
+  telLabel: {
+    fontSize: 9,
+    letterSpacing: 0.7,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    gap: spacing.sm,
+    padding: 14,
+    gap: 10,
   },
-  identityRow: {
+  cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    justifyContent: 'space-between',
+    gap: 8,
   },
-  iconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceElevated,
+  calHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  arrowBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 5,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  habitName: {
-    ...typography.h1,
-    color: colors.textPrimary,
+  weekRow: {
+    flexDirection: 'row',
+    gap: 5,
   },
-  rankText: {
-    ...typography.caption,
-    fontWeight: '700',
+  weekCell: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 10,
   },
-  streakBadge: {
+  calBody: {
+    gap: 5,
+  },
+  calRow: {
+    flexDirection: 'row',
+    gap: 5,
+  },
+  daySpacer: {
+    flex: 1,
+    height: 34,
+  },
+  dayCell: {
+    flex: 1,
+    height: 34,
+    borderRadius: radii.well - 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  missDot: {
+    position: 'absolute',
+    bottom: 4,
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+  },
+  logWell: {
+    borderWidth: 1,
+    borderRadius: radii.well,
+    padding: 11,
+    gap: 6,
+  },
+  logTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: radii.pill,
-    backgroundColor: colors.streakMuted,
+    justifyContent: 'space-between',
+    gap: 8,
   },
-  streakCount: {
-    ...typography.monoStat,
-    color: colors.streak,
+  logBadges: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 2,
   },
-  xpTrack: {
-    height: 6,
-    borderRadius: radii.pill,
-    backgroundColor: colors.bg,
+  reasonChip: {
+    borderWidth: 1,
+    borderRadius: radii.well - 1,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  freezeBtn: {
+    borderWidth: 1,
+    borderRadius: radii.well - 1,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    justifyContent: 'flex-end',
+    padding: spacing.md,
+  },
+  menuSheet: {
+    borderWidth: 1,
+    borderRadius: radii.card,
     overflow: 'hidden',
   },
-  xpFill: {
-    height: '100%',
-    borderRadius: radii.pill,
-  },
-  xpLabels: {
+  menuItem: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 10,
+    padding: 15,
   },
-  metaText: {
-    ...typography.monoStat,
-    color: colors.textSecondary,
-    fontSize: 12,
-  },
-  focusLaunchBtn: {
-    flexDirection: 'row',
+  centerBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.72)',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xs,
-    borderRadius: radii.md,
-    paddingVertical: 14,
+    padding: spacing.lg,
   },
-  focusLaunchText: {
-    ...typography.h2,
-    color: colors.textInverse,
-  },
-  sectionTitle: {
-    ...typography.h2,
-    color: colors.textPrimary,
-  },
-  quickRow: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-  },
-  quickChip: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceElevated,
+  editorCard: {
+    width: '100%',
+    maxWidth: 340,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderRadius: radii.card,
+    padding: spacing.md,
+    gap: 10,
+  },
+  monoInput: {
+    borderWidth: 1,
+    borderRadius: radii.well,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontFamily: fontFamilies.monoSemiBold,
+    fontSize: 15,
+    fontVariant: ['tabular-nums'],
+  },
+  noteInput: {
+    borderWidth: 1,
+    borderRadius: radii.well,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontFamily: fontFamilies.sansMedium,
+    fontSize: 13.5,
+  },
+  missLink: {
+    borderWidth: 1,
+    borderRadius: radii.well,
+    paddingVertical: 9,
     alignItems: 'center',
   },
-  quickChipText: {
-    ...typography.monoStat,
-    color: colors.textPrimary,
-  },
-  emptyLogs: {
-    ...typography.body,
-    color: colors.textMuted,
-  },
-  logRow: {
+  editorActions: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    gap: 8,
+  },
+  editorBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: radii.well,
+    paddingVertical: 10,
     alignItems: 'center',
-    paddingVertical: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  logDate: {
-    ...typography.monoStat,
-    color: colors.textPrimary,
-  },
-  logSource: {
-    ...typography.micro,
-    color: colors.textMuted,
-  },
-  logRight: {
-    alignItems: 'flex-end',
-  },
-  logMins: {
-    ...typography.monoStat,
-    color: colors.accent,
-  },
-  logRewards: {
-    ...typography.micro,
-    color: colors.xp,
   },
 });
