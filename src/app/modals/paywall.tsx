@@ -78,10 +78,7 @@ export default function PaywallModal() {
             <View
               style={[
                 styles.proBadge,
-                {
-                  backgroundColor: hexToRgba(palette.accent, 0.1),
-                  borderColor: palette.accent,
-                },
+                { backgroundColor: hexToRgba(palette.accent, 0.14) },
               ]}
             >
               <MonoText variant="label" style={{ color: palette.accent }}>
@@ -91,10 +88,7 @@ export default function PaywallModal() {
 
             <Pressable
               onPress={() => router.back()}
-              style={[
-                styles.closeBtn,
-                { backgroundColor: palette.recessed, borderColor: palette.border },
-              ]}
+              style={[styles.closeBtn, { backgroundColor: palette.recessed }]}
               hitSlop={8}
             >
               <X size={16} color={palette.textSecondary} />
@@ -110,10 +104,7 @@ export default function PaywallModal() {
 
           {/* Benefits recessed well */}
           <View
-            style={[
-              styles.benefitsWell,
-              { backgroundColor: palette.recessed, borderColor: palette.borderSubtle },
-            ]}
+            style={[styles.benefitsWell, { backgroundColor: palette.recessed }]}
           >
             {BENEFITS.map((key) => (
               <View key={key} style={styles.benefitRow}>
@@ -313,16 +304,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   proBadge: {
-    borderWidth: 1,
-    borderRadius: 5,
-    paddingHorizontal: 8,
+    borderRadius: radii.pill,
+    paddingHorizontal: 10,
     paddingVertical: 4,
   },
   closeBtn: {
     width: 32,
     height: 32,
     borderRadius: radii.well,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -333,7 +322,6 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
   },
   benefitsWell: {
-    borderWidth: 1,
     borderRadius: radii.well + 2,
     padding: 13,
     gap: 9,

@@ -28,7 +28,8 @@ export const TactileCard = memo(function TactileCard({
         styles.base,
         {
           backgroundColor: isRecessed ? palette.recessed : palette.surface,
-          borderColor: borderColor ?? (isRecessed ? palette.borderSubtle : palette.border),
+          borderColor: borderColor ?? (isRecessed ? 'transparent' : palette.border),
+          borderWidth: borderColor || !isRecessed ? 1 : 0,
           borderRadius: isRecessed ? radii.well : radii.card,
         },
         padded && (isRecessed ? styles.recessedPad : styles.cardPad),
@@ -42,7 +43,7 @@ export const TactileCard = memo(function TactileCard({
 
 const styles = StyleSheet.create({
   base: {
-    borderWidth: 1,
+    overflow: 'hidden',
   },
   cardPad: {
     padding: spacing.md,

@@ -4,7 +4,7 @@ import type { Habit } from '@/data/types';
 import { useHabitStore } from '@/stores/useHabitStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { getThemePalette } from '@/theme/themes';
-import { fontFamilies, hexToRgba, radii } from '@/theme/tokens';
+import { fontFamilies, hexToRgba } from '@/theme/tokens';
 import { formatPresetLabel } from './formatters';
 
 interface QuitQuickLogRowProps {
@@ -32,10 +32,7 @@ export const QuitQuickLogRow = memo(function QuitQuickLogRow({ habit }: QuitQuic
           style={({ pressed }) => [
             styles.chip,
             {
-              backgroundColor: pressed
-                ? hexToRgba(palette.coral, 0.2)
-                : hexToRgba(palette.coral, 0.08),
-              borderColor: hexToRgba(palette.coral, 0.34),
+              backgroundColor: hexToRgba(palette.coral, pressed ? 0.2 : 0.12),
             },
           ]}
         >
@@ -54,16 +51,15 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chip: {
-    borderWidth: 1,
-    borderRadius: radii.well,
-    paddingHorizontal: 11,
+    borderRadius: 8,
+    paddingHorizontal: 12,
     paddingVertical: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
   label: {
-    fontFamily: fontFamilies.monoSemiBold,
-    fontSize: 11,
+    fontFamily: fontFamilies.sansSemiBold,
+    fontSize: 12,
     fontVariant: ['tabular-nums'],
   },
 });

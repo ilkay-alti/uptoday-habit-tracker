@@ -213,7 +213,13 @@ export default function SettingsScreen() {
             </Text>
             <View style={styles.rowRight}>
               <MonoText variant="small" style={{ color: palette.textSecondary }}>
-                {language === 'en' ? 'EN / tr' : 'en / TR'}
+                <Text style={{ color: language === 'en' ? palette.accent : palette.textSecondary }}>
+                  EN
+                </Text>
+                {' / '}
+                <Text style={{ color: language === 'tr' ? palette.accent : palette.textSecondary }}>
+                  TR
+                </Text>
               </MonoText>
               <ChevronRight size={14} color={palette.textSecondary} />
             </View>

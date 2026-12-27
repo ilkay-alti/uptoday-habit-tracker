@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import {
   Check,
   ChevronDown,
-  ChevronRight,
   ChevronUp,
   Minus,
   Plus,
@@ -76,7 +75,8 @@ const MILESTONES = [null, 7, 14, 21, 30, 60, 100] as const;
 const REMINDER_PRESETS = ['07:30', '09:00', '12:30', '17:00', '19:30', '21:00'] as const;
 
 const ROW_TOP = MATRIX_INK_COLORS.slice(0, 7);
-const ROW_BOTTOM = MATRIX_INK_COLORS.slice(7, 14);
+const ROW_MID = MATRIX_INK_COLORS.slice(7, 14);
+const ROW_BOTTOM = MATRIX_INK_COLORS.slice(14, 21);
 
 export default function CreateEditHabitModal() {
   const { t, locale, dict } = useI18n();
@@ -180,7 +180,7 @@ export default function CreateEditHabitModal() {
   const [timerStyle, setTimerStyle] = useState<TimerStyle>(
     existing?.timerStyle ?? initialTemplate?.timerStyle ?? 'POMODORO'
   );
-  const [autoLogTimer, setAutoLogTimer] = useState(existing?.autoLogTimer ?? true);
+  const [autoLogTimer, setAutoLogTimer] = useState(existing?.autoLogTimer ?? false);
   const [keepAwake, setKeepAwake] = useState(existing?.keepScreenAwake ?? true);
 
   const [badDayEnabled, setBadDayEnabled] = useState(
@@ -389,7 +389,13 @@ export default function CreateEditHabitModal() {
       reminderTimes: remindersEnabled ? reminderTimes : [],
     });
 
-    router.back();
+    if (isEditing) {
+      router.back();
+    } else if (router.canDismiss()) {
+      router.dismissAll();
+    } else {
+      router.replace('/(tabs)');
+    }
   };
 
   const renderSwatchRow = (row: typeof ROW_TOP) => (
@@ -447,7 +453,7 @@ export default function CreateEditHabitModal() {
       >
         {!isEditing ? (
           <Pressable
-            onPress={() => router.push('/modals/templates')}
+            onPress={() => router.replace('/modals/templates')}
             style={[
               styles.templateBar,
               {
@@ -538,46 +544,34 @@ export default function CreateEditHabitModal() {
         ) : null}
 
         {/* Title & Description */}
-        <View style={styles.inputsStack}>
+        <View style={[styles.inputsStack, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <TextInput
             value={title}
             onChangeText={setTitle}
             placeholder={t('create.namePlaceholder')}
-            placeholderTextColor={palette.textSecondary}
-            style={[
-              styles.input,
-              {
-                backgroundColor: palette.recessed,
-                borderColor: palette.border,
-                color: palette.textPrimary,
-              },
-            ]}
+            placeholderTextColor={palette.textMuted}
+            style={[styles.input, { color: palette.textPrimary }]}
             maxLength={40}
           />
+          <View style={[styles.inputDivider, { backgroundColor: palette.border }]} />
           <TextInput
             value={description}
             onChangeText={setDescription}
             placeholder={t('create.descPlaceholder')}
-            placeholderTextColor={palette.textSecondary}
-            style={[
-              styles.input,
-              {
-                backgroundColor: palette.recessed,
-                borderColor: palette.border,
-                color: palette.textPrimary,
-              },
-            ]}
+            placeholderTextColor={palette.textMuted}
+            style={[styles.input, { color: palette.textPrimary }]}
             maxLength={80}
           />
         </View>
 
-        {/* 14 Unique Matrix Ink Color Swatches (2x7) */}
-        <View style={styles.fieldBlock}>
+        {/* 21 Unique Calm Color Swatches (3x7) */}
+        <View style={[styles.colorCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <MonoText variant="label" style={{ color: palette.textSecondary }}>
             {t('create.matrixColor')}
           </MonoText>
           <View style={styles.swatchGrid}>
             {renderSwatchRow(ROW_TOP)}
+            {renderSwatchRow(ROW_MID)}
             {renderSwatchRow(ROW_BOTTOM)}
           </View>
         </View>
@@ -1283,24 +1277,41 @@ export default function CreateEditHabitModal() {
 
             {/* Streak & Protection */}
             <View style={[styles.advSection, { borderTopColor: palette.borderSubtle, borderTopWidth: 1, paddingTop: 12 }]}>
-              <View style={styles.rowBetween}>
-                <Text style={[typography.body, { color: palette.textPrimary }]}>
-                  {t('create.streakProtection')}
-                </Text>
-                <Pressable
-                  onPress={() => {
-                    const idx = MILESTONES.indexOf(streakGoal as (typeof MILESTONES)[number]);
-                    const next = MILESTONES[(idx + 1) % MILESTONES.length] ?? null;
-                    setStreakGoal(next);
-                  }}
-                  style={styles.inlineLink}
-                >
-                  <MonoText variant="small" style={{ color: palette.textSecondary }}>
-                    {streakGoal ? t('create.milestone', { count: streakGoal }) : t('common.none')}
-                  </MonoText>
-                  <ChevronRight size={14} color={palette.textSecondary} />
-                </Pressable>
-              </View>
+              <Text style={[typography.body, { color: palette.textPrimary }]}>
+                {t('create.streakProtection')}
+              </Text>
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chipScroll}
+              >
+                {MILESTONES.map((goal) => {
+                  const active = streakGoal === goal;
+                  return (
+                    <Pressable
+                      key={goal === null ? 'none' : String(goal)}
+                      onPress={() => setStreakGoal(goal)}
+                      style={[
+                        styles.smallChip,
+                        {
+                          backgroundColor: active ? hexToRgba(accent, 0.16) : palette.surface,
+                          borderColor: active ? accent : palette.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          { color: active ? accent : palette.textSecondary },
+                        ]}
+                      >
+                        {goal === null ? t('common.none') : t('common.daysShort', { count: goal })}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
 
               <View style={styles.switchRow}>
                 <MonoText variant="small" style={{ color: palette.amber }}>
@@ -1573,15 +1584,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   inputsStack: {
-    gap: 8,
+    borderWidth: 1,
+    borderRadius: radii.card,
+    overflow: 'hidden',
+  },
+  inputDivider: {
+    height: 1,
+    marginHorizontal: 14,
   },
   input: {
-    borderWidth: 1,
-    borderRadius: radii.well,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
     fontFamily: fontFamilies.sansMedium,
-    fontSize: 13.5,
+    fontSize: 14.5,
+  },
+  colorCard: {
+    borderWidth: 1,
+    borderRadius: radii.card,
+    padding: 14,
+    gap: 10,
   },
   monoInput: {
     borderWidth: 1,
@@ -1608,14 +1629,14 @@ const styles = StyleSheet.create({
   swatchOuter: {
     flex: 1,
     aspectRatio: 1,
-    borderRadius: 7,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: 'transparent',
     padding: 2,
   },
   swatchFill: {
     flex: 1,
-    borderRadius: 4,
+    borderRadius: 999,
   },
   typeRow: {
     flexDirection: 'row',

@@ -208,18 +208,83 @@ vi.mock('react-native', () => {
     );
   };
 
+  const KeyboardAvoidingView = React.forwardRef<HTMLDivElement, Record<string, unknown>>(
+    ({ children, style, ...rest }, ref) => (
+      <div ref={ref} style={flattenStyle(style)} {...mapA11yProps(rest)}>
+        {children as React.ReactNode}
+      </div>
+    )
+  );
+  KeyboardAvoidingView.displayName = 'KeyboardAvoidingView';
+
+  const FlatList = <T,>({
+    data,
+    renderItem,
+    keyExtractor,
+    ListHeaderComponent,
+    ListEmptyComponent,
+    ItemSeparatorComponent,
+    contentContainerStyle,
+    style,
+  }: {
+    data?: readonly T[];
+    renderItem: (info: { item: T; index: number }) => React.ReactNode;
+    keyExtractor?: (item: T, index: number) => string;
+    ListHeaderComponent?: React.ReactNode | React.ComponentType;
+    ListEmptyComponent?: React.ReactNode | React.ComponentType;
+    ItemSeparatorComponent?: React.ComponentType;
+    contentContainerStyle?: unknown;
+    style?: unknown;
+  }) => {
+    const items = data ?? [];
+    const header =
+      typeof ListHeaderComponent === 'function'
+        ? React.createElement(ListHeaderComponent)
+        : ListHeaderComponent;
+    const empty =
+      typeof ListEmptyComponent === 'function'
+        ? React.createElement(ListEmptyComponent)
+        : ListEmptyComponent;
+    return (
+      <div style={{ ...flattenStyle(style), ...flattenStyle(contentContainerStyle) }}>
+        {header}
+        {items.length === 0
+          ? empty
+          : items.map((item, index) => (
+              <React.Fragment key={keyExtractor ? keyExtractor(item, index) : String(index)}>
+                {index > 0 && ItemSeparatorComponent ? React.createElement(ItemSeparatorComponent) : null}
+                {renderItem({ item, index })}
+              </React.Fragment>
+            ))}
+      </div>
+    );
+  };
+
+  const Alert = {
+    alert: vi.fn(),
+  };
+
+  const Share = {
+    share: vi.fn().mockResolvedValue({ action: 'sharedAction' }),
+  };
+
   return {
     Platform,
     View,
     ScrollView,
+    FlatList,
+    KeyboardAvoidingView,
     Text,
     Pressable,
     TouchableOpacity: Pressable,
     TextInput,
     Modal,
+    Alert,
+    Share,
     StyleSheet: {
       create: <T extends Record<string, unknown>>(styles: T): T => styles,
       flatten: flattenStyle,
+      absoluteFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
     },
     Dimensions: {
       get: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
@@ -269,6 +334,10 @@ vi.mock('react-native-svg', () => {
     Line: makeSvgEl('line', 'Line'),
     Polyline: makeSvgEl('polyline', 'Polyline'),
     Text: makeSvgEl('text', 'SvgText'),
+    Defs: makeSvgEl('defs', 'Defs'),
+    RadialGradient: makeSvgEl('radialGradient', 'RadialGradient'),
+    LinearGradient: makeSvgEl('linearGradient', 'LinearGradient'),
+    Stop: makeSvgEl('stop', 'Stop'),
   };
 });
 
@@ -320,6 +389,7 @@ vi.mock('lucide-react-native', () => {
     'Activity',
     'AlarmClockOff',
     'Apple',
+    'Archive',
     'Ban',
     'BarChart3',
     'BellOff',
@@ -327,13 +397,19 @@ vi.mock('lucide-react-native', () => {
     'Book',
     'BookOpen',
     'Bookmark',
+    'Calendar',
     'CalendarCheck',
     'Check',
+    'ChevronDown',
+    'ChevronLeft',
+    'ChevronRight',
+    'ChevronUp',
     'Circle',
     'Code',
     'Coffee',
     'CreditCard',
     'Crown',
+    'Database',
     'Droplet',
     'Dumbbell',
     'Eye',
@@ -355,14 +431,18 @@ vi.mock('lucide-react-native', () => {
     'LayoutGrid',
     'List',
     'ListChecks',
+    'Lock',
     'Mail',
     'Mic',
+    'Minus',
     'Moon',
+    'MoreHorizontal',
     'Music',
     'Newspaper',
     'Palette',
     'Pause',
     'PenTool',
+    'Pencil',
     'Phone',
     'PieChart',
     'PiggyBank',
@@ -370,10 +450,12 @@ vi.mock('lucide-react-native', () => {
     'Play',
     'Plus',
     'Receipt',
+    'RotateCcw',
     'Scale',
     'Scissors',
     'Search',
     'Settings',
+    'Share2',
     'Shield',
     'ShoppingBag',
     'Sigma',
@@ -384,13 +466,16 @@ vi.mock('lucide-react-native', () => {
     'Target',
     'Terminal',
     'Timer',
+    'Trash2',
     'Trees',
     'TrendingUp',
     'Tv',
     'Utensils',
+    'Vault',
     'Wallet',
     'Waves',
     'Wind',
+    'X',
     'Zap',
   ];
   const mod: Record<string, unknown> = { __esModule: true };
@@ -424,14 +509,34 @@ vi.mock('expo-router', () => ({
     push: vi.fn(),
     replace: vi.fn(),
     back: vi.fn(),
+    canDismiss: vi.fn(() => true),
+    dismissAll: vi.fn(),
   },
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: vi.fn(() => ({})),
   useRouter: () => ({
     push: vi.fn(),
     replace: vi.fn(),
     back: vi.fn(),
+    canDismiss: vi.fn(() => true),
+    dismissAll: vi.fn(),
   }),
   Link: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+}));
+
+vi.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: ({ children, style }: { children?: React.ReactNode; style?: unknown }) => (
+    <div style={flattenStyle(style)}>{children}</div>
+  ),
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+
+vi.mock('react-native-view-shot', () => ({
+  captureRef: vi.fn().mockResolvedValue('file:///cache/share.png'),
+}));
+
+vi.mock('expo-sharing', () => ({
+  isAvailableAsync: vi.fn().mockResolvedValue(true),
+  shareAsync: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('expo-keep-awake', () => ({

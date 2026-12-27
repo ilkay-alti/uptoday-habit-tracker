@@ -15,7 +15,7 @@ describe('UI primitives', () => {
     resetStores();
   });
 
-  it('TactileCard switches surface/recessed palette and honors custom borderColor', () => {
+  it('TactileCard renders calm surface/recessed colors without nested borders or glow gradients', () => {
     const palette = getThemePalette('obsidian_telemetry');
     const { container, rerender } = render(
       <TactileCard>
@@ -24,17 +24,19 @@ describe('UI primitives', () => {
     );
     const card = container.firstChild as HTMLElement;
     expect(card.style.backgroundColor).toBe(palette.surface);
-    expect(card.style.borderColor).toBe(palette.border);
+    expect(card.style.borderRadius).toBe('16px');
+    expect(container.querySelector('radialGradient')).toBeNull();
     expect(screen.getByText('Card Body')).toBeTruthy();
 
     rerender(
-      <TactileCard variant="recessed" borderColor="#FF5468">
+      <TactileCard variant="recessed">
         <span>Well</span>
       </TactileCard>
     );
     const well = container.firstChild as HTMLElement;
     expect(well.style.backgroundColor).toBe(palette.recessed);
-    expect(well.style.borderColor).toBe('#FF5468');
+    expect(well.style.borderRadius).toBe('10px');
+    expect(well.style.borderWidth).toBe('0px');
   });
 
   it('MonoText enforces tabular-nums and applies explicit weight variants', () => {
@@ -74,30 +76,32 @@ describe('UI primitives', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
-  it('HabitIconBadge renders emojis, known lucide icons, fallback Terminal, and boxed tint', () => {
+  it('HabitIconBadge renders emojis, known lucide icons, fallback Terminal, and calm borderless box', () => {
     const { container, rerender } = render(
-      <HabitIconBadge iconKind="EMOJI" iconValue="🔥" color="#FFB020" size={20} boxed />
+      <HabitIconBadge iconKind="EMOJI" iconValue="🔥" color="#F59E0B" size={18} boxed />
     );
     expect(screen.getByText('🔥')).toBeTruthy();
     const box = container.firstChild as HTMLElement;
-    expect(box.style.backgroundColor).toBe(hexToRgba('#FFB020', 0.1));
+    expect(box.style.backgroundColor).toBe(hexToRgba('#F59E0B', 0.15));
+    expect(box.style.width).toBe('34px');
+    expect(box.style.height).toBe('34px');
 
-    rerender(<HabitIconBadge iconKind="ICON" iconValue="droplet" color="#22D3EE" />);
+    rerender(<HabitIconBadge iconKind="ICON" iconValue="droplet" color="#38BDF8" />);
     expect(screen.getByTestId('icon-Droplet')).toBeTruthy();
 
-    rerender(<HabitIconBadge iconKind="ICON" iconValue="does-not-exist" color="#2EE59D" />);
+    rerender(<HabitIconBadge iconKind="ICON" iconValue="does-not-exist" color="#10B981" />);
     expect(screen.getByTestId('icon-Terminal')).toBeTruthy();
   });
 
-  it('RadialRingButton clamps progress, rotates svg -90deg, renders all center modes, and handles press/longPress', () => {
+  it('RadialRingButton renders calm rounded-square check button with partial perimeter rect and all modes', () => {
     useSettingsStore.setState({ theme: 'obsidian_telemetry' });
     const onPress = vi.fn();
     const onLongPress = vi.fn();
 
     const { container, rerender } = render(
       <RadialRingButton
-        progress={1.5}
-        color="#2EE59D"
+        progress={1}
+        color="#10B981"
         isCompleted
         centerMode="check"
         onPress={onPress}
@@ -106,46 +110,38 @@ describe('UI primitives', () => {
       />
     );
 
-    const svg = container.querySelector('svg')!;
-    expect(svg.style.transform).toContain('rotate(-90deg)');
-    const circles = container.querySelectorAll('circle');
-    expect(circles).toHaveLength(2);
-    // Clamped to 1.0 => dashOffset === 0
-    expect(Number(circles[1]?.getAttribute('stroke-dashoffset'))).toBeCloseTo(0, 5);
+    const btn = screen.getByRole('button', { name: 'Complete habit' });
+    expect(btn.style.borderRadius).toBe('10px');
+    expect(container.querySelector('rect')).toBeNull();
     expect(screen.getByTestId('icon-Check')).toBeTruthy();
 
-    const btn = screen.getByRole('button', { name: 'Complete habit' });
     fireEvent.click(btn);
     fireEvent.contextMenu(btn);
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(onLongPress).toHaveBeenCalledTimes(1);
 
-    // progress=0 hides foreground arc
+    // Partial progress (0 < p < 1) renders perimeter SVG rect
     rerender(
-      <RadialRingButton
-        progress={-0.2}
-        color="#22D3EE"
-        centerMode="plus"
-        onPress={onPress}
-      />
+      <RadialRingButton progress={0.5} color="#38BDF8" centerMode="plus" onPress={onPress} />
     );
-    expect(container.querySelectorAll('circle')).toHaveLength(1);
+    expect(container.querySelectorAll('rect')).toHaveLength(1);
     expect(screen.getByTestId('icon-Plus')).toBeTruthy();
 
     rerender(
-      <RadialRingButton progress={0.5} color="#2EE59D" centerMode="play" onPress={onPress} />
+      <RadialRingButton progress={0} color="#10B981" centerMode="play" onPress={onPress} />
     );
+    expect(container.querySelector('rect')).toBeNull();
     expect(screen.getByTestId('icon-Play')).toBeTruthy();
 
     rerender(
-      <RadialRingButton progress={0.5} color="#2EE59D" centerMode="pause" onPress={onPress} />
+      <RadialRingButton progress={0.5} color="#10B981" centerMode="pause" onPress={onPress} />
     );
     expect(screen.getByTestId('icon-Pause')).toBeTruthy();
 
     rerender(
       <RadialRingButton
         progress={0.4}
-        color="#FF5468"
+        color="#F43F5E"
         centerMode="text"
         centerText="18m"
         onPress={onPress}

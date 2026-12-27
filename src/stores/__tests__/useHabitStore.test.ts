@@ -228,40 +228,61 @@ describe('useHabitStore', () => {
     expect(mocks.triggerHaptic).toHaveBeenCalledWith('warning');
   });
 
-  it('manages timer start/pause/reset/complete and honors autoLogTimer', async () => {
+  it('saves partial elapsed minutes on pause/stop, resumes from remaining time, and awards XP only on full DONE', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-03-15T09:00:00.000Z'));
 
     const autoHabit = makeHabit({
       id: 't1',
       trackingMode: 'DURATION',
-      targetValue: 30,
+      targetValue: 20,
       autoLogTimer: true,
     });
-    const manualHabit = makeHabit({
-      id: 't2',
-      trackingMode: 'DURATION',
-      targetValue: 30,
-      autoLogTimer: false,
-    });
-    useHabitStore.setState({ habits: [autoHabit, manualHabit], logs: [] });
+    useHabitStore.setState({ habits: [autoHabit], logs: [] });
 
+    // 5s run then DONE -> no reward, stays PARTIAL
     useHabitStore.getState().startTimer('t1');
-    vi.advanceTimersByTime(125_000); // 2m 5s
-    useHabitStore.getState().pauseTimer('t1');
-    expect(useHabitStore.getState().activeTimers.t1?.elapsedSeconds).toBe(125);
-    expect(useHabitStore.getState().activeTimers.t1?.running).toBe(false);
-
-    // autoLogTimer=true completes at least targetValue (30)
+    vi.advanceTimersByTime(5_000);
     await useHabitStore.getState().completeTimer('t1');
     expect(useHabitStore.getState().activeTimers.t1).toBeUndefined();
-    expect(useHabitStore.getState().logs.find((l) => l.habitId === 't1')?.value).toBe(30);
+    expect(useHabitStore.getState().logs.find((l) => l.habitId === 't1')?.status).toBe('PARTIAL');
+    expect(useGamificationStore.getState().xp).toBe(0);
+    expect(useGamificationStore.getState().coins).toBe(50);
 
-    // autoLogTimer=false logs only elapsed rounded minutes (min 1)
-    useHabitStore.getState().startTimer('t2');
-    vi.advanceTimersByTime(180_000); // 3m
-    await useHabitStore.getState().completeTimer('t2');
-    expect(useHabitStore.getState().logs.find((l) => l.habitId === 't2')?.value).toBe(3);
+    // Clear and test exact 5m pause -> 5m PARTIAL, 0 XP
+    useHabitStore.setState({ logs: [] });
+    useHabitStore.getState().startTimer('t1');
+    vi.advanceTimersByTime(300_000);
+    useHabitStore.getState().pauseTimer('t1');
+    await Promise.resolve();
+    expect(useHabitStore.getState().activeTimers.t1?.elapsedSeconds).toBe(300);
+    expect(useHabitStore.getState().activeTimers.t1?.loggedSeconds).toBe(300);
+    expect(useHabitStore.getState().logs.find((l) => l.habitId === 't1')?.value).toBe(5);
+    expect(useHabitStore.getState().logs.find((l) => l.habitId === 't1')?.status).toBe('PARTIAL');
+    expect(useGamificationStore.getState().xp).toBe(0);
+
+    // Calling completeTimer stops timer without double-counting or jumping to 20m
+    await useHabitStore.getState().completeTimer('t1');
+    expect(useHabitStore.getState().activeTimers.t1).toBeUndefined();
+    expect(useHabitStore.getState().logs.find((l) => l.habitId === 't1')?.value).toBe(5);
+    expect(useGamificationStore.getState().xp).toBe(0);
+
+    // Restarting after stop seeds elapsedSeconds & loggedSeconds from today's 5m log
+    useHabitStore.getState().startTimer('t1');
+    expect(useHabitStore.getState().activeTimers.t1?.elapsedSeconds).toBe(300);
+    expect(useHabitStore.getState().activeTimers.t1?.loggedSeconds).toBe(300);
+
+    // Run 2 more minutes then finish -> total 7m PARTIAL, still 0 XP
+    vi.advanceTimersByTime(120_000);
+    await useHabitStore.getState().completeTimer('t1');
+    expect(useHabitStore.getState().logs.find((l) => l.habitId === 't1')?.value).toBe(7);
+    expect(useHabitStore.getState().logs.find((l) => l.habitId === 't1')?.status).toBe('PARTIAL');
+    expect(useGamificationStore.getState().xp).toBe(0);
+
+    // Finishing remaining 13m -> 20m DONE, awards full completeXp (15)
+    await useHabitStore.getState().logValue('t1', today, 20);
+    expect(useHabitStore.getState().logs.find((l) => l.habitId === 't1')?.status).toBe('DONE');
+    expect(useGamificationStore.getState().xp).toBe(REWARD_CONSTANTS.completeXp);
 
     vi.useRealTimers();
   });

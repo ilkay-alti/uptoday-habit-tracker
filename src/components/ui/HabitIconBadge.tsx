@@ -184,8 +184,7 @@ export const HabitIconBadge = memo(function HabitIconBadge({
       style={[
         styles.box,
         {
-          backgroundColor: hexToRgba(color, 0.1),
-          borderColor: hexToRgba(color, 0.28),
+          backgroundColor: hexToRgba(color, 0.15),
           width: size + 16,
           height: size + 16,
         },
@@ -199,7 +198,6 @@ export const HabitIconBadge = memo(function HabitIconBadge({
 const styles = StyleSheet.create({
   box: {
     borderRadius: radii.well,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

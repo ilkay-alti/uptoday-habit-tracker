@@ -98,7 +98,7 @@ export default function VaultScreen() {
                 width: 9,
                 height: 9,
                 borderRadius: 4.5,
-                backgroundColor: hexToRgba('#2EE59D', op),
+                backgroundColor: hexToRgba('#10B981', op),
               }}
             />
           ))}
@@ -115,7 +115,7 @@ export default function VaultScreen() {
                 width: 5,
                 height: 13,
                 borderRadius: 2.5,
-                backgroundColor: hexToRgba('#22D3EE', op),
+                backgroundColor: hexToRgba('#38BDF8', op),
               }}
             />
           ))}
@@ -124,10 +124,10 @@ export default function VaultScreen() {
     }
     const swatches =
       item.id === 'theme_phosphor_amber'
-        ? ['#FFB020', '#D97706', '#92400E']
+        ? ['#F59E0B', '#D97706', '#92400E']
         : item.id === 'theme_nordic_ice'
-          ? ['#22D3EE', '#4D8DFF', '#1E3A5F']
-          : ['#EFEFE9', '#7E8494', '#3A3F4D'];
+          ? ['#38BDF8', '#818CF8', '#334155']
+          : ['#F4F4F6', '#8E8E93', '#3F3F46'];
     return (
       <View style={styles.previewRow}>
         {swatches.map((hex, i) => (
@@ -163,18 +163,25 @@ export default function VaultScreen() {
         {/* Level HUD Card */}
         <TactileCard style={styles.levelCard}>
           <View style={styles.levelTop}>
-            <MonoText variant="medium" style={{ color: palette.textPrimary, fontSize: 12.5 }}>
+            <MonoText variant="medium" style={{ color: palette.textPrimary, fontSize: 13 }}>
               {t('vault.levelLabel', {
                 level: String(progress.level).padStart(2, '0'),
                 rank: t(progress.titleKey),
               })}
             </MonoText>
-            <MonoText variant="medium" style={{ color: palette.coin }}>
-              ◈ {coins}
-            </MonoText>
+            <View
+              style={[
+                styles.coinPill,
+                { backgroundColor: hexToRgba(palette.coin, 0.14) },
+              ]}
+            >
+              <MonoText variant="small" style={{ color: palette.coin }}>
+                ◈ {coins}
+              </MonoText>
+            </View>
           </View>
 
-          <View style={[styles.xpTrack, { backgroundColor: palette.emptyCell }]}>
+          <View style={[styles.xpTrack, { backgroundColor: palette.recessed }]}>
             <View
               style={[
                 styles.xpFill,
@@ -242,7 +249,11 @@ export default function VaultScreen() {
               item.kind !== 'CONSUMABLE' && (unlockedItems.includes(item.id) || isPro);
 
             return (
-              <TactileCard key={item.id} style={styles.shopCard}>
+              <TactileCard
+                key={item.id}
+                style={styles.shopCard}
+                borderColor={isEquipped ? hexToRgba(palette.accent, 0.4) : undefined}
+              >
                 <View
                   style={[
                     styles.previewWell,
@@ -332,10 +343,9 @@ export default function VaultScreen() {
                   style={[
                     styles.badgeTile,
                     {
-                      backgroundColor: palette.recessed,
-                      borderColor: unlocked
-                        ? hexToRgba(b.accentHex, 0.35)
-                        : palette.borderSubtle,
+                      backgroundColor: unlocked
+                        ? hexToRgba(b.accentHex, 0.1)
+                        : palette.recessed,
                     },
                   ]}
                 >
@@ -397,6 +407,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
+  },
+  coinPill: {
+    borderRadius: radii.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
   },
   xpTrack: {
     height: 3.5,
@@ -477,7 +492,6 @@ const styles = StyleSheet.create({
   badgeTile: {
     width: '23%',
     flexGrow: 1,
-    borderWidth: 1,
     borderRadius: radii.well,
     paddingVertical: 10,
     paddingHorizontal: 4,

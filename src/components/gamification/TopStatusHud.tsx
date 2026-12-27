@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Settings } from 'lucide-react-native';
+import { Calendar, LayoutGrid, List, Plus, Settings } from 'lucide-react-native';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getLevelProgress } from '@/domain/xpCalculator';
@@ -8,24 +8,30 @@ import { useGamificationStore } from '@/stores/useGamificationStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { getThemePalette } from '@/theme/themes';
 import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
-import { MonoText } from '@/components/ui/MonoText';
+
+export type DashboardViewMode = 'grid' | 'list' | 'month';
 
 interface TopStatusHudProps {
   title?: string;
   showDate?: boolean;
   showStrip?: boolean;
+  viewMode?: DashboardViewMode;
+  onChangeViewMode?: (mode: DashboardViewMode) => void;
+  showAddButton?: boolean;
 }
 
 export const TopStatusHud = memo(function TopStatusHud({
   title,
-  showDate = true,
+  showDate = false,
   showStrip = true,
+  viewMode,
+  onChangeViewMode,
+  showAddButton = false,
 }: TopStatusHudProps) {
-  const { dict } = useI18n();
+  const { t, dict } = useI18n();
   const palette = getThemePalette(useSettingsStore((s) => s.theme));
   const xp = useGamificationStore((s) => s.xp);
   const freezeTokens = useGamificationStore((s) => s.freezeTokens);
-  const coins = useGamificationStore((s) => s.coins);
 
   const progress = getLevelProgress(xp);
   const now = new Date();
@@ -36,9 +42,9 @@ export const TopStatusHud = memo(function TopStatusHud({
     <View style={styles.header}>
       <View style={styles.left}>
         {showDate ? (
-          <MonoText variant="label" style={{ color: palette.textSecondary }}>
+          <Text style={[styles.dateText, { color: palette.textSecondary }]}>
             {dateLabel}
-          </MonoText>
+          </Text>
         ) : null}
         <Text style={[typography.display, { color: palette.textPrimary }]}>
           {title ?? dict.app.name}
@@ -50,41 +56,48 @@ export const TopStatusHud = memo(function TopStatusHud({
           <Pressable
             onPress={() => router.push('/(tabs)/vault')}
             style={({ pressed }) => [
-              styles.hudStrip,
-              {
-                backgroundColor: palette.surface,
-                borderColor: palette.border,
-              },
-              pressed && { opacity: 0.8 },
+              styles.quietPill,
+              { backgroundColor: palette.recessed },
+              pressed && { opacity: 0.78 },
             ]}
           >
-            <View style={styles.lvlBlock}>
-              <Text style={[styles.lvlText, { color: palette.textPrimary }]}>
-                LVL {String(progress.level).padStart(2, '0')}
-              </Text>
-              <View style={[styles.lvlBar, { backgroundColor: palette.emptyCell }]}>
-                <View
-                  style={[
-                    styles.lvlFill,
-                    {
-                      width: `${Math.max(8, Math.round(progress.ratio * 100))}%`,
-                      backgroundColor: palette.accent,
-                    },
-                  ]}
-                />
-              </View>
-            </View>
-
-            <View style={[styles.sep, { backgroundColor: palette.border }]} />
-            <Text style={[styles.statText, { color: palette.amber }]}>
-              ❄ {freezeTokens}
-            </Text>
-
-            <View style={[styles.sep, { backgroundColor: palette.border }]} />
-            <Text style={[styles.statText, { color: palette.coin }]}>
-              ◈ {coins}
+            <Text style={[styles.pillText, { color: palette.textSecondary }]}>
+              Lvl {progress.level} · <Text style={{ color: palette.amber }}>❄ {freezeTokens}</Text>
             </Text>
           </Pressable>
+        ) : null}
+
+        {viewMode && onChangeViewMode ? (
+          <View style={[styles.switcher, { backgroundColor: palette.recessed }]}>
+            {(
+              [
+                ['grid', LayoutGrid, t('home.viewGrid')],
+                ['list', List, t('home.viewList')],
+                ['month', Calendar, t('home.viewMonth')],
+              ] as const
+            ).map(([mode, Icon, label]) => {
+              const active = viewMode === mode;
+              return (
+                <Pressable
+                  key={mode}
+                  onPress={() => onChangeViewMode(mode)}
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  accessibilityState={{ selected: active }}
+                  style={[
+                    styles.switchBtn,
+                    active ? { backgroundColor: palette.active } : null,
+                  ]}
+                >
+                  <Icon
+                    size={14}
+                    color={active ? palette.textPrimary : palette.textSecondary}
+                    strokeWidth={active ? 2.2 : 1.8}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
         ) : null}
 
         <Pressable
@@ -92,16 +105,28 @@ export const TopStatusHud = memo(function TopStatusHud({
           hitSlop={6}
           accessibilityLabel={dict.settings.title}
           style={({ pressed }) => [
-            styles.gearBtn,
-            {
-              backgroundColor: palette.surface,
-              borderColor: palette.border,
-            },
+            styles.iconBtn,
+            { backgroundColor: palette.recessed },
             pressed && { opacity: 0.78 },
           ]}
         >
           <Settings size={16} color={palette.textSecondary} strokeWidth={1.9} />
         </Pressable>
+
+        {showAddButton ? (
+          <Pressable
+            onPress={() => router.push('/modals/create-habit')}
+            hitSlop={6}
+            accessibilityLabel={t('create.titleNew')}
+            style={({ pressed }) => [
+              styles.iconBtn,
+              { backgroundColor: palette.accent },
+              pressed && { opacity: 0.85 },
+            ]}
+          >
+            <Plus size={18} color={palette.onAccent} strokeWidth={2.5} />
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -120,52 +145,46 @@ const styles = StyleSheet.create({
   left: {
     flexShrink: 1,
   },
+  dateText: {
+    fontFamily: fontFamilies.sansMedium,
+    fontSize: 12,
+    lineHeight: 15,
+  },
   right: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: 6,
   },
-  hudStrip: {
+  quietPill: {
+    height: 32,
+    borderRadius: radii.pill,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pillText: {
+    fontFamily: fontFamilies.sansSemiBold,
+    fontSize: 11.5,
+    fontVariant: ['tabular-nums'],
+  },
+  switcher: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 34,
     borderRadius: radii.well,
-    borderWidth: 1,
-    paddingHorizontal: 9,
-    gap: 8,
-  },
-  lvlBlock: {
+    padding: 3,
     gap: 2,
   },
-  lvlText: {
-    fontFamily: fontFamilies.monoSemiBold,
-    fontSize: 9.5,
-    lineHeight: 11,
-    fontVariant: ['tabular-nums'],
+  switchBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  lvlBar: {
-    width: 36,
-    height: 2,
-    borderRadius: 1,
-    overflow: 'hidden',
-  },
-  lvlFill: {
-    height: '100%',
-  },
-  sep: {
-    width: 1,
-    height: 14,
-  },
-  statText: {
-    fontFamily: fontFamilies.monoSemiBold,
-    fontSize: 10.5,
-    fontVariant: ['tabular-nums'],
-  },
-  gearBtn: {
-    width: 34,
-    height: 34,
+  iconBtn: {
+    width: 32,
+    height: 32,
     borderRadius: radii.well,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

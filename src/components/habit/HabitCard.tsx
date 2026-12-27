@@ -8,9 +8,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { LEDMatrixGrid } from '@/components/heatmap/LEDMatrixGrid';
+import { TileHeatmap } from '@/components/heatmap/TileHeatmap';
 import { HabitIconBadge } from '@/components/ui/HabitIconBadge';
-import { MonoText } from '@/components/ui/MonoText';
 import {
   RadialRingButton,
   type RadialCenterMode,
@@ -22,8 +21,8 @@ import { useI18n } from '@/i18n';
 import { useHabitStore } from '@/stores/useHabitStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { getThemePalette } from '@/theme/themes';
-import { fontFamilies, hexToRgba, radii, spacing, typography } from '@/theme/tokens';
-import { formatHabitSubtitle, formatNumber } from './formatters';
+import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { formatNumber } from './formatters';
 import { InlineFocusTimer } from './InlineFocusTimer';
 import { QuickPresetRow } from './QuickPresetRow';
 import { QuitQuickLogRow } from './QuitQuickLogRow';
@@ -39,7 +38,7 @@ export const HabitCard = memo(function HabitCard({
   logs,
   todayKey,
 }: HabitCardProps) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const palette = getThemePalette(useSettingsStore((s) => s.theme));
   const partialCounts = useSettingsStore((s) => s.partialCountsForStreak);
 
@@ -50,7 +49,6 @@ export const HabitCard = memo(function HabitCard({
   const startTimer = useHabitStore((s) => s.startTimer);
   const pauseTimer = useHabitStore((s) => s.pauseTimer);
 
-  const [timerExpanded, setTimerExpanded] = useState(false);
   const [exactModalOpen, setExactModalOpen] = useState(false);
   const [exactDraft, setExactDraft] = useState('');
 
@@ -102,7 +100,6 @@ export const HabitCard = memo(function HabitCard({
 
   const handleRingPress = () => {
     if (isTimerHabit) {
-      setTimerExpanded(true);
       if (timer?.running) {
         pauseTimer(habit.id);
       } else {
@@ -112,10 +109,6 @@ export const HabitCard = memo(function HabitCard({
     }
     if (habit.trackingMode === 'BINARY') {
       void toggleBinary(habit.id, todayKey);
-      return;
-    }
-    if (isQuitLimit) {
-      void incrementBy(habit.id, habit.quickStep || 1, todayKey);
       return;
     }
     void incrementBy(habit.id, habit.quickStep || 1, todayKey);
@@ -136,23 +129,38 @@ export const HabitCard = memo(function HabitCard({
     setExactModalOpen(false);
   };
 
-  const subtitle = formatHabitSubtitle(habit, todayLog, telemetry.currentStreak, {
-    left: t('common.left'),
-    clean: t('common.clean'),
-    daySuffix: locale === 'tr' ? 'G' : 'D',
-  });
+  const subtitle = useMemo(() => {
+    const streakText = t('home.streakDays', { count: telemetry.currentStreak });
+    if (habit.type === 'QUIT') {
+      if (habit.quitSubmode === 'ABSTAIN') {
+        return `${streakText} · ${t('common.clean')}`;
+      }
+      const rem = Math.max(0, habit.targetValue - todayVal);
+      const u = habit.unit === 'min' ? 'm' : (habit.unit ?? '');
+      return `${streakText} · ${formatNumber(rem, habit.decimalPrecision)}/${formatNumber(habit.targetValue, habit.decimalPrecision)}${u} ${t('common.left')}`;
+    }
+    if (habit.trackingMode === 'BINARY') {
+      return streakText;
+    }
+    if (habit.trackingMode === 'DURATION') {
+      const u = habit.unit === 'min' ? 'm' : (habit.unit ?? 'm');
+      const targetStr = formatNumber(habit.targetValue, 1);
+      if (todayVal > 0) {
+        const loggedStr = formatNumber(todayVal, Number.isInteger(todayVal) ? 1 : 0.1);
+        const pct = Math.min(
+          100,
+          Math.round((todayVal / Math.max(0.0001, habit.targetValue)) * 100)
+        );
+        return `${streakText} · ${loggedStr}/${targetStr}${u} (${pct}%)`;
+      }
+      return `${streakText} · ${targetStr}${u}`;
+    }
+    const u = habit.unit ? ` ${habit.unit}` : '';
+    return `${streakText} · ${formatNumber(todayVal, habit.decimalPrecision)} / ${formatNumber(habit.targetValue, habit.decimalPrecision)}${u}`;
+  }, [habit, t, telemetry.currentStreak, todayVal]);
 
-  const maxBadgeLabel = isQuitLimit
-    ? t('home.maxBadge', {
-        value: `${formatNumber(habit.targetValue, habit.decimalPrecision)}${
-          habit.unit === 'min' ? 'M' : (habit.unit ?? '').toUpperCase()
-        }`,
-      })
-    : null;
-
-  const showTimerStrip = isTimerHabit && (timerExpanded || Boolean(timer));
-
-  const ringColor =
+  const showTimerStrip = isTimerHabit && Boolean(timer);
+  const actionColor =
     isQuitLimit && todayLog?.status === 'GRACE' ? palette.amber : habit.color;
 
   return (
@@ -165,43 +173,33 @@ export const HabitCard = memo(function HabitCard({
             }
             style={styles.titlePress}
           >
-            <View style={styles.titleLine}>
-              <HabitIconBadge
-                iconKind={habit.iconKind}
-                iconValue={habit.iconValue}
-                color={habit.color}
-                size={16}
-              />
+            <HabitIconBadge
+              iconKind={habit.iconKind}
+              iconValue={habit.iconValue}
+              color={habit.color}
+              size={18}
+              boxed
+            />
+            <View style={styles.titleTextWrap}>
               <Text
-                style={[typography.heading, styles.title, { color: palette.textPrimary }]}
+                style={[styles.title, { color: palette.textPrimary }]}
                 numberOfLines={1}
               >
                 {habit.title}
               </Text>
-              {maxBadgeLabel ? (
-                <View
-                  style={[
-                    styles.maxBadge,
-                    {
-                      backgroundColor: hexToRgba(palette.coral, 0.12),
-                      borderColor: hexToRgba(palette.coral, 0.42),
-                    },
-                  ]}
-                >
-                  <Text style={[styles.maxBadgeText, { color: palette.coral }]}>
-                    {maxBadgeLabel}
-                  </Text>
-                </View>
-              ) : null}
+              <Text
+                style={[styles.subtitle, { color: palette.textSecondary }]}
+                numberOfLines={1}
+              >
+                {subtitle}
+              </Text>
             </View>
-            <MonoText variant="label" style={{ color: palette.textSecondary }}>
-              {subtitle}
-            </MonoText>
           </Pressable>
 
           <RadialRingButton
             progress={progress}
-            color={ringColor}
+            color={actionColor}
+            size={36}
             isCompleted={isCompleted}
             centerMode={centerMode}
             centerText={centerText}
@@ -215,11 +213,11 @@ export const HabitCard = memo(function HabitCard({
         {isMeasureHabit ? <QuickPresetRow habit={habit} /> : null}
         {isQuitLimit ? <QuitQuickLogRow habit={habit} /> : null}
 
-        <LEDMatrixGrid
+        <TileHeatmap
           habit={habit}
           logs={logs}
           todayKey={todayKey}
-          weekCount={14}
+          variant="card"
           onPressCell={(dateKey, isFuture) => {
             if (isFuture) return;
             router.push({
@@ -230,7 +228,6 @@ export const HabitCard = memo(function HabitCard({
         />
       </TactileCard>
 
-      {/* Exact numeric input modal on long-press (COUNT / MEASURE) */}
       <Modal
         visible={exactModalOpen}
         transparent
@@ -253,21 +250,20 @@ export const HabitCard = memo(function HabitCard({
             <Text style={[typography.heading, { color: palette.textPrimary }]}>
               {habit.title}
             </Text>
-            <MonoText variant="label" style={{ color: palette.textSecondary }}>
+            <Text style={[typography.bodySmall, { color: palette.textSecondary }]}>
               {t('detail.editValueTitle')} ({habit.unit ?? ''})
-            </MonoText>
+            </Text>
             <TextInput
               value={exactDraft}
               onChangeText={setExactDraft}
               keyboardType="decimal-pad"
               autoFocus
               placeholder="0"
-              placeholderTextColor={palette.textSecondary}
+              placeholderTextColor={palette.textMuted}
               style={[
                 styles.input,
                 {
                   backgroundColor: palette.recessed,
-                  borderColor: palette.border,
                   color: palette.textPrimary,
                 },
               ]}
@@ -275,10 +271,7 @@ export const HabitCard = memo(function HabitCard({
             <View style={styles.modalActions}>
               <Pressable
                 onPress={() => setExactModalOpen(false)}
-                style={[
-                  styles.modalBtn,
-                  { backgroundColor: palette.recessed, borderColor: palette.border },
-                ]}
+                style={[styles.modalBtn, { backgroundColor: palette.recessed }]}
               >
                 <Text style={[typography.bodySmall, { color: palette.textSecondary }]}>
                   {t('common.cancel')}
@@ -288,12 +281,9 @@ export const HabitCard = memo(function HabitCard({
                 onPress={() => {
                   void handleSaveExact();
                 }}
-                style={[
-                  styles.modalBtn,
-                  { backgroundColor: habit.color, borderColor: habit.color },
-                ]}
+                style={[styles.modalBtn, { backgroundColor: habit.color }]}
               >
-                <Text style={[typography.bodySmall, { color: palette.onAccent }]}>
+                <Text style={[typography.bodySmall, { color: '#FFFFFF' }]}>
                   {t('common.save')}
                 </Text>
               </Pressable>
@@ -307,41 +297,40 @@ export const HabitCard = memo(function HabitCard({
 
 const styles = StyleSheet.create({
   card: {
-    gap: spacing.sm,
+    gap: 10,
     padding: 14,
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: 10,
   },
   titlePress: {
     flex: 1,
-    gap: 3,
-  },
-  titleLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 10,
+  },
+  titleTextWrap: {
+    flex: 1,
+    gap: 1,
   },
   title: {
-    flexShrink: 1,
+    fontFamily: fontFamilies.sansSemiBold,
+    fontSize: 15,
+    lineHeight: 20,
+    letterSpacing: -0.1,
   },
-  maxBadge: {
-    borderWidth: 1,
-    borderRadius: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
-  },
-  maxBadgeText: {
-    fontFamily: fontFamilies.monoSemiBold,
-    fontSize: 9,
-    letterSpacing: 0.5,
+  subtitle: {
+    fontFamily: fontFamilies.sansMedium,
+    fontSize: 12,
+    lineHeight: 16,
+    fontVariant: ['tabular-nums'],
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.68)',
+    backgroundColor: 'rgba(0,0,0,0.72)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.lg,
@@ -355,11 +344,10 @@ const styles = StyleSheet.create({
     gap: spacing.xs + 2,
   },
   input: {
-    borderWidth: 1,
     borderRadius: radii.well,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontFamily: fontFamilies.monoSemiBold,
+    fontFamily: fontFamilies.sansSemiBold,
     fontSize: 16,
     fontVariant: ['tabular-nums'],
     marginTop: 4,
@@ -371,7 +359,6 @@ const styles = StyleSheet.create({
   },
   modalBtn: {
     flex: 1,
-    borderWidth: 1,
     borderRadius: radii.well,
     paddingVertical: 10,
     alignItems: 'center',

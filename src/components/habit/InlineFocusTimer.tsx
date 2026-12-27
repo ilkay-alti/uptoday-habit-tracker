@@ -1,12 +1,12 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Habit } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { useHabitStore } from '@/stores/useHabitStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { getThemePalette } from '@/theme/themes';
-import { fontFamilies, hexToRgba, radii } from '@/theme/tokens';
+import { fontFamilies, hexToRgba } from '@/theme/tokens';
 import { formatTimerClock } from './formatters';
 
 interface InlineFocusTimerProps {
@@ -24,7 +24,7 @@ export const InlineFocusTimer = memo(function InlineFocusTimer({
   const completeTimer = useHabitStore((s) => s.completeTimer);
 
   const [tick, setTick] = useState(0);
-
+  const autoFinishedRef = useRef(false);
   const running = Boolean(timer?.running);
 
   useEffect(() => {
@@ -51,8 +51,6 @@ export const InlineFocusTimer = memo(function InlineFocusTimer({
   const elapsed =
     (timer?.elapsedSeconds ?? 0) +
     (timer?.running ? Math.max(0, Math.floor((Date.now() - timer.startedAtMs) / 1000)) : 0);
-
-  // Reference tick so memoized clock stays live every second
   void tick;
 
   const targetSec =
@@ -63,40 +61,34 @@ export const InlineFocusTimer = memo(function InlineFocusTimer({
   const displaySec =
     habit.timerStyle === 'STOPWATCH' ? elapsed : Math.max(0, targetSec - elapsed);
 
+  useEffect(() => {
+    if (displaySec > 0) {
+      autoFinishedRef.current = false;
+      return;
+    }
+    if (
+      habit.timerStyle !== 'STOPWATCH' &&
+      habit.autoLogTimer &&
+      running &&
+      !autoFinishedRef.current
+    ) {
+      autoFinishedRef.current = true;
+      void completeTimer(habit.id);
+    }
+  }, [completeTimer, displaySec, habit.autoLogTimer, habit.id, habit.timerStyle, running]);
+
   return (
-    <View
-      style={[
-        styles.strip,
-        {
-          backgroundColor: palette.recessed,
-          borderColor: running ? hexToRgba(habit.color, 0.35) : palette.borderSubtle,
-        },
-      ]}
-    >
-      <View style={styles.left}>
-        <View
-          style={[
-            styles.dot,
-            { backgroundColor: running ? habit.color : palette.textSecondary },
-          ]}
-        />
-        <Text style={[styles.clock, { color: palette.textPrimary }]}>
-          {formatTimerClock(displaySec)}
-        </Text>
-      </View>
+    <View style={[styles.strip, { backgroundColor: palette.recessed }]}>
+      <Text style={[styles.clock, { color: palette.textPrimary }]}>
+        {formatTimerClock(displaySec)}
+      </Text>
 
       <View style={styles.actions}>
         <Pressable
           onPress={() => (running ? pauseTimer(habit.id) : startTimer(habit.id))}
-          style={[
-            styles.btn,
-            {
-              backgroundColor: palette.surface,
-              borderColor: palette.border,
-            },
-          ]}
+          style={[styles.btn, { backgroundColor: palette.active }]}
         >
-          <Text style={[styles.btnText, { color: palette.textSecondary }]}>
+          <Text style={[styles.btnText, { color: palette.textPrimary }]}>
             {running ? t('home.timerPause') : t('home.timerResume')}
           </Text>
         </Pressable>
@@ -105,13 +97,7 @@ export const InlineFocusTimer = memo(function InlineFocusTimer({
           onPress={() => {
             void completeTimer(habit.id);
           }}
-          style={[
-            styles.btn,
-            {
-              backgroundColor: hexToRgba(habit.color, 0.14),
-              borderColor: hexToRgba(habit.color, 0.55),
-            },
-          ]}
+          style={[styles.btn, { backgroundColor: hexToRgba(habit.color, 0.16) }]}
         >
           <Text style={[styles.btnText, { color: habit.color }]}>
             {t('home.timerDone')}
@@ -127,26 +113,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: radii.well,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
-  },
-  left: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
   clock: {
-    fontFamily: fontFamilies.monoSemiBold,
-    fontSize: 13.5,
+    fontFamily: fontFamilies.sansSemiBold,
+    fontSize: 14,
     fontVariant: ['tabular-nums'],
-    letterSpacing: 0.6,
   },
   actions: {
     flexDirection: 'row',
@@ -154,14 +128,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   btn: {
-    borderWidth: 1,
-    borderRadius: radii.well - 1,
-    paddingHorizontal: 10,
+    borderRadius: 8,
+    paddingHorizontal: 11,
     paddingVertical: 5,
   },
   btnText: {
-    fontFamily: fontFamilies.monoSemiBold,
-    fontSize: 10,
-    letterSpacing: 0.7,
+    fontFamily: fontFamilies.sansSemiBold,
+    fontSize: 11,
+    letterSpacing: 0.3,
   },
 });

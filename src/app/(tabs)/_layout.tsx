@@ -33,7 +33,7 @@ export default function TabsLayout() {
               styles.bar,
               {
                 backgroundColor: palette.canvas,
-                borderTopColor: palette.borderSubtle,
+                borderTopColor: palette.border,
                 paddingBottom: Math.max(10, insets.bottom),
               },
             ]}
@@ -56,9 +56,9 @@ export default function TabsLayout() {
                     accessibilityLabel={label}
                   >
                     <Icon
-                      size={18}
+                      size={19}
                       color={active ? palette.textPrimary : palette.textSecondary}
-                      strokeWidth={active ? 2.2 : 1.7}
+                      strokeWidth={active ? 2.1 : 1.7}
                     />
                     <Text
                       style={[
@@ -81,10 +81,10 @@ export default function TabsLayout() {
 
             <Pressable
               onPress={() => router.push('/modals/create-habit')}
-              style={[styles.plusBtn, { backgroundColor: palette.textPrimary }]}
+              style={[styles.plusBtn, { backgroundColor: palette.accent }]}
               accessibilityLabel={t('create.titleNew')}
             >
-              <Plus size={22} color={palette.canvas} strokeWidth={2.5} />
+              <Plus size={22} color={palette.onAccent} strokeWidth={2.4} />
             </Pressable>
           </View>
         );
@@ -116,12 +116,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,
-    paddingVertical: 2,
-    minWidth: 64,
+    paddingVertical: 3,
+    minWidth: 68,
   },
   tabLabel: {
     fontFamily: fontFamilies.sansSemiBold,
-    fontSize: 10,
+    fontSize: 10.5,
     lineHeight: 13,
   },
   activeDot: {
@@ -130,8 +130,8 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   plusBtn: {
-    width: 44,
-    height: 44,
+    width: 42,
+    height: 42,
     borderRadius: radii.well + 2,
     alignItems: 'center',
     justifyContent: 'center',

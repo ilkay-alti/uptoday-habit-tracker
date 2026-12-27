@@ -31,6 +31,29 @@ describe('xpCalculator', () => {
     expect(res.hitDailySweep).toBe(true);
     expect(res.leveledUp).toBe(true);
     expect(res.coinsDelta).toBe(105); // 35 + 20 + 50
+
+    // Partial progress must NOT award XP or coins until fully DONE
+    const partialRes = calculateLogRewards({
+      previousStatus: null,
+      nextStatus: 'PARTIAL',
+      previousXp: 0,
+      currentStreakAfter: 0,
+      allActiveCompletedToday: false,
+      dailySweepAlreadyAwarded: false,
+    });
+    expect(partialRes.xpDelta).toBe(0);
+    expect(partialRes.coinsDelta).toBe(0);
+
+    // Completing after PARTIAL still awards full completeXp (15)
+    const afterPartial = calculateLogRewards({
+      previousStatus: 'PARTIAL',
+      nextStatus: 'DONE',
+      previousXp: 0,
+      currentStreakAfter: 1,
+      allActiveCompletedToday: false,
+      dailySweepAlreadyAwarded: false,
+    });
+    expect(afterPartial.xpDelta).toBe(15);
   });
 
   it('contains exact Vault shop catalog prices and unlocks geometric badges', () => {

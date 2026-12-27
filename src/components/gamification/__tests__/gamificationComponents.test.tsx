@@ -14,17 +14,29 @@ describe('gamification components', () => {
     vi.clearAllMocks();
   });
 
-  it('TopStatusHud displays level, freeze tokens, coins, and navigates to vault/settings', () => {
+  it('TopStatusHud shows calm Lvl pill, view mode switcher, settings gear, and navigates properly', () => {
     useGamificationStore.setState({ xp: 260, level: 3, freezeTokens: 4, coins: 175 });
-    render(<TopStatusHud title="PulseGrid" />);
+    const onChangeViewMode = vi.fn();
+    render(
+      <TopStatusHud
+        title="PulseGrid"
+        viewMode="grid"
+        onChangeViewMode={onChangeViewMode}
+      />
+    );
 
     expect(screen.getByText('PulseGrid')).toBeTruthy();
-    expect(screen.getByText(/LVL 03|LVL 02/)).toBeTruthy();
+    expect(screen.getByText(/Lvl \d+/)).toBeTruthy();
     expect(screen.getByText('❄ 4')).toBeTruthy();
-    expect(screen.getByText('◈ 175')).toBeTruthy();
 
-    fireEvent.click(screen.getByText('◈ 175'));
+    fireEvent.click(screen.getByText('❄ 4'));
     expect(router.push).toHaveBeenCalledWith('/(tabs)/vault');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Compact List' }));
+    expect(onChangeViewMode).toHaveBeenCalledWith('list');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Month Grid' }));
+    expect(onChangeViewMode).toHaveBeenCalledWith('month');
 
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(router.push).toHaveBeenCalledWith('/settings');
@@ -36,7 +48,7 @@ describe('gamification components', () => {
     expect(container.firstChild).toBeNull();
 
     act(() => {
-      useGamificationStore.getState().pushToast('+15 XP · +20 ◈', '#2EE59D');
+      useGamificationStore.getState().pushToast('+15 XP · +20 ◈', '#10B981');
     });
     expect(screen.getByText('+15 XP · +20 ◈')).toBeTruthy();
 
@@ -66,15 +78,15 @@ describe('gamification components', () => {
 
     for (const code of codes) {
       const { container, unmount } = render(
-        <GeometricBadgeSvg code={code} unlocked accentHex="#2EE59D" size={44} />
+        <GeometricBadgeSvg code={code} unlocked accentHex="#10B981" size={44} />
       );
       const hex = container.querySelector('polygon')!;
-      expect(hex.getAttribute('stroke')).toBe('#2EE59D');
-      expect(hex.getAttribute('fill')).toBe('#2EE59D18');
+      expect(hex.getAttribute('stroke')).toBe('#10B981');
+      expect(hex.getAttribute('fill')).toBe('#10B98118');
       unmount();
 
       const locked = render(
-        <GeometricBadgeSvg code={code} unlocked={false} accentHex="#2EE59D" />
+        <GeometricBadgeSvg code={code} unlocked={false} accentHex="#10B981" />
       );
       const lockedHex = locked.container.querySelector('polygon')!;
       expect(lockedHex.getAttribute('stroke')).toBe('#3A3F4D');

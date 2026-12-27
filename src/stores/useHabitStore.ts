@@ -22,6 +22,7 @@ export interface ActiveTimerState {
   habitId: string;
   startedAtMs: number;
   elapsedSeconds: number;
+  loggedSeconds: number;
   running: boolean;
 }
 
@@ -292,13 +293,27 @@ export const useHabitStore = create<HabitStoreState>((set, get) => ({
 
   startTimer: (habitId) => {
     const existing = get().activeTimers[habitId];
+    let baseSeconds = existing?.elapsedSeconds ?? 0;
+    let loggedSeconds = existing?.loggedSeconds ?? 0;
+
+    if (!existing) {
+      const today = toDateKey();
+      const prev = get().logs.find((l) => l.habitId === habitId && l.date === today);
+      if (prev && prev.status !== 'FROZEN' && prev.value > 0) {
+        const seeded = Math.round(prev.value * 60);
+        baseSeconds = seeded;
+        loggedSeconds = seeded;
+      }
+    }
+
     set({
       activeTimers: {
         ...get().activeTimers,
         [habitId]: {
           habitId,
           startedAtMs: Date.now(),
-          elapsedSeconds: existing?.elapsedSeconds ?? 0,
+          elapsedSeconds: baseSeconds,
+          loggedSeconds,
           running: true,
         },
       },
@@ -309,18 +324,30 @@ export const useHabitStore = create<HabitStoreState>((set, get) => ({
   pauseTimer: (habitId) => {
     const existing = get().activeTimers[habitId];
     if (!existing || !existing.running) return;
-    const added = Math.floor((Date.now() - existing.startedAtMs) / 1000);
+    const added = Math.max(0, Math.floor((Date.now() - existing.startedAtMs) / 1000));
+    const totalSec = existing.elapsedSeconds + added;
+    const deltaSec = Math.max(0, totalSec - (existing.loggedSeconds ?? 0));
+
     set({
       activeTimers: {
         ...get().activeTimers,
         [habitId]: {
           habitId,
           startedAtMs: Date.now(),
-          elapsedSeconds: existing.elapsedSeconds + Math.max(0, added),
+          elapsedSeconds: totalSec,
+          loggedSeconds: totalSec,
           running: false,
         },
       },
     });
+
+    if (deltaSec > 0 && get().habits.some((h) => h.id === habitId)) {
+      const today = toDateKey();
+      const prev = get().logs.find((l) => l.habitId === habitId && l.date === today);
+      const baseVal = prev && prev.status !== 'FROZEN' ? prev.value : 0;
+      const addedMinutes = Math.max(0.01, Number((deltaSec / 60).toFixed(2)));
+      void get().logValue(habitId, today, Number((baseVal + addedMinutes).toFixed(2)));
+    }
     void triggerHaptic('light');
   },
 
@@ -338,14 +365,15 @@ export const useHabitStore = create<HabitStoreState>((set, get) => ({
     if (existing?.running) {
       totalSec += Math.max(0, Math.floor((Date.now() - existing.startedAtMs) / 1000));
     }
-    const loggedMinutes = Math.max(1, Math.round(totalSec / 60));
+    const deltaSec = Math.max(0, totalSec - (existing?.loggedSeconds ?? 0));
     get().resetTimer(habitId);
-    const today = toDateKey();
-    const prev = get().logs.find((l) => l.habitId === habitId && l.date === today);
-    const baseVal = prev && prev.status !== 'FROZEN' ? prev.value : 0;
-    const targetVal = habit.autoLogTimer
-      ? Math.max(baseVal + loggedMinutes, habit.targetValue)
-      : baseVal + loggedMinutes;
-    await get().logValue(habitId, today, targetVal);
+
+    if (deltaSec > 0) {
+      const today = toDateKey();
+      const prev = get().logs.find((l) => l.habitId === habitId && l.date === today);
+      const baseVal = prev && prev.status !== 'FROZEN' ? prev.value : 0;
+      const addedMinutes = Math.max(0.01, Number((deltaSec / 60).toFixed(2)));
+      await get().logValue(habitId, today, Number((baseVal + addedMinutes).toFixed(2)));
+    }
   },
 }));

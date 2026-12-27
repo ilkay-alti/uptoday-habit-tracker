@@ -21,11 +21,13 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { MonthlyBarChart } from '@/components/charts/MonthlyBarChart';
 import { formatNumber } from '@/components/habit/formatters';
-import { LEDMatrixGrid } from '@/components/heatmap/LEDMatrixGrid';
+import { computeTileVisualState, TileHeatmap } from '@/components/heatmap/TileHeatmap';
 import { MonoText } from '@/components/ui/MonoText';
 import { TactileCard } from '@/components/ui/TactileCard';
 import type { HabitLog } from '@/data/types';
+import { computeMonthlyCompletions } from '@/domain/chartAnalytics';
 import { getMonthMatrix, parseDateKey, toDateKey } from '@/domain/dateUtils';
 import { calculateHabitTelemetry } from '@/domain/streakEngine';
 import { useI18n } from '@/i18n';
@@ -95,6 +97,11 @@ export default function HabitDetailScreen() {
   const calendarWeeks = useMemo(
     () => getMonthMatrix(viewYear, viewMonth, todayKey, weekStartsOn),
     [todayKey, viewMonth, viewYear, weekStartsOn]
+  );
+
+  const monthlyData = useMemo(
+    () => computeMonthlyCompletions(habitLogs, viewYear, habit?.id),
+    [habit?.id, habitLogs, viewYear]
   );
 
   if (!habit || !telemetry) {
@@ -240,56 +247,57 @@ export default function HabitDetailScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* 4-Tile Telemetry Row */}
+        {/* Clean 4-Tile KPI Strip */}
         <View style={styles.telemetryRow}>
           <TactileCard style={styles.telTile}>
-            <MonoText variant="big" style={{ color: habit.color, fontSize: 19 }}>
+            <MonoText variant="big" style={{ color: habit.color, fontSize: 20 }}>
               {t('common.daysShort', { count: telemetry.currentStreak })}
             </MonoText>
-            <MonoText variant="label" style={[styles.telLabel, { color: palette.textSecondary }]}>
+            <Text style={[styles.telLabel, { color: palette.textSecondary }]}>
               {t('detail.streak')}
-            </MonoText>
+            </Text>
           </TactileCard>
           <TactileCard style={styles.telTile}>
-            <MonoText variant="big" style={{ color: palette.textPrimary, fontSize: 19 }}>
+            <MonoText variant="big" style={{ color: palette.textPrimary, fontSize: 20 }}>
               {t('common.daysShort', { count: telemetry.bestStreak })}
             </MonoText>
-            <MonoText variant="label" style={[styles.telLabel, { color: palette.textSecondary }]}>
+            <Text style={[styles.telLabel, { color: palette.textSecondary }]}>
               {t('detail.best')}
-            </MonoText>
+            </Text>
           </TactileCard>
           <TactileCard style={styles.telTile}>
-            <MonoText variant="big" style={{ color: palette.textPrimary, fontSize: 19 }}>
+            <MonoText variant="big" style={{ color: palette.textPrimary, fontSize: 20 }}>
               {telemetry.rate30d}%
             </MonoText>
-            <MonoText variant="label" style={[styles.telLabel, { color: palette.textSecondary }]}>
+            <Text style={[styles.telLabel, { color: palette.textSecondary }]}>
               {t('detail.rate30d')}
-            </MonoText>
+            </Text>
           </TactileCard>
           <TactileCard style={styles.telTile}>
-            <MonoText variant="big" style={{ color: palette.textPrimary, fontSize: 19 }} numberOfLines={1}>
+            <MonoText variant="big" style={{ color: palette.textPrimary, fontSize: 20 }} numberOfLines={1}>
               {totalFormatted}
             </MonoText>
-            <MonoText variant="label" style={[styles.telLabel, { color: palette.textSecondary }]}>
+            <Text style={[styles.telLabel, { color: palette.textSecondary }]}>
               {t('detail.total')}
-            </MonoText>
+            </Text>
           </TactileCard>
         </View>
 
-        {/* Full-Year 52-Week LED Matrix */}
+        {/* Full-Year 52-Week Delicate Tile Heatmap */}
         <TactileCard style={styles.card}>
           <View style={styles.cardHeader}>
-            <MonoText variant="label" style={{ color: palette.textSecondary }}>
+            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
               {t('detail.yearMatrix', { year: viewYear })}
-            </MonoText>
-            <MonoText variant="label" style={{ color: palette.textSecondary }}>
+            </Text>
+            <Text style={[styles.metaText, { color: palette.textSecondary }]}>
               {t('detail.matrixMeta', { count: telemetry.frozenCount })}
-            </MonoText>
+            </Text>
           </View>
-          <LEDMatrixGrid
+          <TileHeatmap
             habit={habit}
             logs={habitLogs}
             todayKey={todayKey}
+            variant="year"
             weekCount={52}
             showMonthLabels
             scrollable
@@ -299,40 +307,48 @@ export default function HabitDetailScreen() {
           />
         </TactileCard>
 
-        {/* Interactive Monthly Retroactive Calendar */}
+        {/* Single-Habit Monthly Bar Chart */}
+        <TactileCard style={styles.card}>
+          <MonthlyBarChart
+            data={monthlyData}
+            accentColor={habit.color}
+            title={t('insights.monthlyTitle')}
+          />
+        </TactileCard>
+
+        {/* Calm Interactive Monthly Calendar */}
         <TactileCard style={styles.card}>
           <View style={styles.cardHeader}>
             <View style={styles.calHeaderLeft}>
-              <MonoText variant="label" style={{ color: palette.textSecondary }}>
-                {dict.monthsShort[viewMonth]} {viewYear} · {t('detail.retroLog')}
-              </MonoText>
+              <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+                {dict.monthsShort[viewMonth]} {viewYear}
+              </Text>
               <Pressable
                 onPress={() => shiftMonth(-1)}
-                style={[styles.arrowBtn, { backgroundColor: palette.recessed, borderColor: palette.border }]}
+                style={[styles.arrowBtn, { backgroundColor: palette.recessed }]}
               >
-                <ChevronLeft size={13} color={palette.textSecondary} />
+                <ChevronLeft size={14} color={palette.textSecondary} />
               </Pressable>
               <Pressable
                 onPress={() => shiftMonth(1)}
-                style={[styles.arrowBtn, { backgroundColor: palette.recessed, borderColor: palette.border }]}
+                style={[styles.arrowBtn, { backgroundColor: palette.recessed }]}
               >
-                <ChevronRight size={13} color={palette.textSecondary} />
+                <ChevronRight size={14} color={palette.textSecondary} />
               </Pressable>
             </View>
-            <MonoText variant="label" style={{ color: palette.textSecondary, fontSize: 9.5 }}>
+            <Text style={[styles.metaText, { color: palette.textMuted }]}>
               {t('detail.tapDay')}
-            </MonoText>
+            </Text>
           </View>
 
           <View style={styles.weekRow}>
             {weekdayHeaders.map((wd, idx) => (
-              <MonoText
+              <Text
                 key={`wd-${idx}`}
-                variant="label"
                 style={[styles.weekCell, { color: palette.textSecondary }]}
               >
                 {wd}
-              </MonoText>
+              </Text>
             ))}
           </View>
 
@@ -344,31 +360,24 @@ export default function HabitDetailScreen() {
                     return <View key={day.date} style={styles.daySpacer} />;
                   }
                   const log = logByDate.get(day.date);
-                  const isDone = log?.status === 'DONE';
-                  const isPartial = log?.status === 'PARTIAL';
-                  const isFrozen = log?.status === 'FROZEN';
-                  const isGrace = log?.status === 'GRACE';
-                  const isMissedReason =
-                    log?.status === 'MISSED' &&
-                    Boolean(log.missReason || (log.note && log.note.trim().length > 0));
+                  const tile = computeTileVisualState(habit, log);
+                  const isFrozen = tile.kind === 'FROZEN';
+                  const isGrace = tile.kind === 'GRACE';
+                  const isMissedReason = tile.kind === 'MISSED_REASON';
 
-                  const bg = isDone
-                    ? hexToRgba(habit.color, 0.16)
-                    : isPartial
-                      ? hexToRgba(habit.color, 0.08)
-                      : isGrace
-                        ? hexToRgba(palette.amber, 0.14)
-                        : palette.recessed;
+                  const bg = day.isFuture
+                    ? 'transparent'
+                    : isGrace
+                      ? hexToRgba(palette.amber, 0.28)
+                      : tile.kind === 'LIT'
+                        ? hexToRgba(habit.color, Math.min(0.82, tile.opacity * 0.72))
+                        : hexToRgba(habit.color, 0.08);
 
                   const borderColor = day.isToday
-                    ? habit.color
+                    ? palette.textPrimary
                     : isFrozen
                       ? palette.amber
-                      : isDone
-                        ? hexToRgba(habit.color, 0.42)
-                        : isGrace
-                          ? hexToRgba(palette.amber, 0.55)
-                          : palette.borderSubtle;
+                      : 'transparent';
 
                   return (
                     <Pressable
@@ -380,7 +389,7 @@ export default function HabitDetailScreen() {
                         {
                           backgroundColor: bg,
                           borderColor,
-                          borderWidth: day.isToday || isFrozen ? 1.4 : 1,
+                          borderWidth: day.isToday ? 1.5 : isFrozen ? 1 : 0,
                           opacity: day.isFuture ? 0.35 : 1,
                         },
                       ]}
@@ -388,11 +397,12 @@ export default function HabitDetailScreen() {
                       <MonoText
                         variant="small"
                         style={{
-                          color: day.isToday
-                            ? habit.color
-                            : isFrozen
-                              ? palette.amber
-                              : palette.textPrimary,
+                          color:
+                            tile.shade === 4
+                              ? '#FFFFFF'
+                              : isFrozen
+                                ? palette.amber
+                                : palette.textPrimary,
                         }}
                       >
                         {day.dayNumber}
@@ -699,16 +709,26 @@ const styles = StyleSheet.create({
   },
   telTile: {
     flex: 1,
-    padding: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    alignItems: 'center',
     gap: 3,
   },
   telLabel: {
-    fontSize: 9,
-    letterSpacing: 0.7,
+    fontFamily: fontFamilies.sansMedium,
+    fontSize: 10.5,
   },
   card: {
-    padding: 14,
-    gap: 10,
+    padding: 15,
+    gap: 12,
+  },
+  sectionTitle: {
+    fontFamily: fontFamilies.sansSemiBold,
+    fontSize: 14,
+  },
+  metaText: {
+    fontFamily: fontFamilies.sansMedium,
+    fontSize: 11.5,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -719,40 +739,40 @@ const styles = StyleSheet.create({
   calHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   arrowBtn: {
-    width: 24,
-    height: 24,
-    borderRadius: 5,
-    borderWidth: 1,
+    width: 26,
+    height: 26,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   weekRow: {
     flexDirection: 'row',
-    gap: 5,
+    gap: 6,
   },
   weekCell: {
     flex: 1,
     textAlign: 'center',
-    fontSize: 10,
+    fontFamily: fontFamilies.sansMedium,
+    fontSize: 11,
   },
   calBody: {
-    gap: 5,
+    gap: 6,
   },
   calRow: {
     flexDirection: 'row',
-    gap: 5,
+    gap: 6,
   },
   daySpacer: {
     flex: 1,
-    height: 34,
+    height: 36,
   },
   dayCell: {
     flex: 1,
-    height: 34,
-    borderRadius: radii.well - 1,
+    height: 36,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },

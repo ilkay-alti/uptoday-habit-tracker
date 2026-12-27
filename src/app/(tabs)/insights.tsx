@@ -3,14 +3,22 @@ import { Lock } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MonoText } from '@/components/ui/MonoText';
+import { MonthlyBarChart } from '@/components/charts/MonthlyBarChart';
+import { TimeOfDayChart } from '@/components/charts/TimeOfDayChart';
+import { WeekdayBarChart } from '@/components/charts/WeekdayBarChart';
 import { TactileCard } from '@/components/ui/TactileCard';
+import {
+  computeMonthlyCompletions,
+  computeTimeOfDayDistribution,
+  computeWeekdayConsistency,
+} from '@/domain/chartAnalytics';
 import {
   computeConsistencyReport,
   computeCrossHabitCorrelations,
   computeFrictionBreakdown,
 } from '@/domain/correlationEngine';
 import { toDateKey } from '@/domain/dateUtils';
+import { calculateHabitTelemetry } from '@/domain/streakEngine';
 import { useI18n } from '@/i18n';
 import { useHabitStore } from '@/stores/useHabitStore';
 import { useMonetizationStore } from '@/stores/useMonetizationStore';
@@ -23,6 +31,7 @@ type PeriodKey = 30 | 90 | 365;
 export default function InsightsScreen() {
   const { t, dict } = useI18n();
   const palette = getThemePalette(useSettingsStore((s) => s.theme));
+  const partialCounts = useSettingsStore((s) => s.partialCountsForStreak);
   const habits = useHabitStore((s) => s.habits);
   const logs = useHabitStore((s) => s.logs);
   const shiftReminder = useHabitStore((s) => s.shiftReminder);
@@ -38,6 +47,34 @@ export default function InsightsScreen() {
     () => computeConsistencyReport(habits, logs, periodDays, todayKey),
     [habits, logs, periodDays, todayKey]
   );
+
+  const monthlyData = useMemo(
+    () => computeMonthlyCompletions(logs, currentYear),
+    [logs, currentYear]
+  );
+
+  const weekdayData = useMemo(
+    () => computeWeekdayConsistency(habits, logs, periodDays, todayKey),
+    [habits, logs, periodDays, todayKey]
+  );
+
+  const timeOfDayData = useMemo(
+    () => computeTimeOfDayDistribution(logs, periodDays, todayKey),
+    [logs, periodDays, todayKey]
+  );
+
+  const kpiStats = useMemo(() => {
+    const totalCompletions = logs.filter((l) => l.status === 'DONE').length;
+    let bestStreak = 0;
+    for (const h of habits) {
+      const hLogs = logs.filter((l) => l.habitId === h.id);
+      const tel = calculateHabitTelemetry(h, hLogs, todayKey, {
+        partialCountsForStreak: partialCounts,
+      });
+      if (tel.bestStreak > bestStreak) bestStreak = tel.bestStreak;
+    }
+    return { totalCompletions, bestStreak };
+  }, [habits, logs, partialCounts, todayKey]);
 
   const friction = useMemo(
     () => computeFrictionBreakdown(habits, logs, periodDays, todayKey),
@@ -64,20 +101,17 @@ export default function InsightsScreen() {
     setAppliedKey(suggestionKey);
   };
 
-  const deltaLabel =
-    report.deltaPercent >= 0 ? `+${report.deltaPercent}%` : `${report.deltaPercent}%`;
-  const deltaColor = report.deltaPercent >= 0 ? palette.accent : palette.coral;
   const totalHours = Math.round(report.totalMinutesLogged / 60);
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: palette.canvas }]} edges={['top']}>
-      {/* Header + 30D / 90D / YEAR switcher */}
+      {/* Calm Header + Segmented Period Switcher */}
       <View style={styles.header}>
         <Text style={[typography.display, { color: palette.textPrimary }]}>
           {t('insights.title')}
         </Text>
 
-        <View style={styles.periodRow}>
+        <View style={[styles.periodSeg, { backgroundColor: palette.surface }]}>
           {(
             [
               [30, t('insights.period30')],
@@ -90,20 +124,19 @@ export default function InsightsScreen() {
               <Pressable
                 key={days}
                 onPress={() => setPeriodDays(days)}
-                style={styles.periodTab}
+                style={[
+                  styles.periodTab,
+                  active ? { backgroundColor: palette.active } : null,
+                ]}
               >
-                <MonoText
-                  variant="small"
-                  style={{ color: active ? palette.textPrimary : palette.textSecondary }}
+                <Text
+                  style={[
+                    styles.periodLabel,
+                    { color: active ? palette.textPrimary : palette.textSecondary },
+                  ]}
                 >
                   {label}
-                </MonoText>
-                <View
-                  style={[
-                    styles.periodUnderline,
-                    { backgroundColor: active ? palette.accent : 'transparent' },
-                  ]}
-                />
+                </Text>
               </Pressable>
             );
           })}
@@ -111,68 +144,74 @@ export default function InsightsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Consistency Score + Varied 5-Week Vertical Bar Chart */}
-        <TactileCard style={styles.card}>
-          <MonoText variant="label" style={{ color: palette.textSecondary }}>
-            {periodDays === 365
-              ? t('insights.consistencyYearTitle')
-              : t('insights.consistencyTitle', { days: periodDays })}
-          </MonoText>
-
-          <View style={styles.scoreRow}>
-            <MonoText variant="big" style={[styles.scoreBig, { color: palette.textPrimary }]}>
+        {/* Clean 4-Tile KPI Stat Strip */}
+        <View style={styles.kpiRow}>
+          <TactileCard style={styles.kpiTile}>
+            <Text style={[styles.kpiValue, { color: palette.textPrimary }]}>
+              {kpiStats.totalCompletions}
+            </Text>
+            <Text style={[styles.kpiLabel, { color: palette.textSecondary }]} numberOfLines={1}>
+              {t('insights.totalCompletions')}
+            </Text>
+          </TactileCard>
+          <TactileCard style={styles.kpiTile}>
+            <Text style={[styles.kpiValue, { color: palette.textPrimary }]}>
+              {t('common.daysShort', { count: kpiStats.bestStreak })}
+            </Text>
+            <Text style={[styles.kpiLabel, { color: palette.textSecondary }]} numberOfLines={1}>
+              {t('insights.bestStreak')}
+            </Text>
+          </TactileCard>
+          <TactileCard style={styles.kpiTile}>
+            <Text style={[styles.kpiValue, { color: palette.textPrimary }]}>
+              {report.activeDays}
+            </Text>
+            <Text style={[styles.kpiLabel, { color: palette.textSecondary }]} numberOfLines={1}>
+              {t('insights.activeDays')}
+            </Text>
+          </TactileCard>
+          <TactileCard style={styles.kpiTile}>
+            <Text style={[styles.kpiValue, { color: palette.accent }]}>
               {report.scorePercent}%
-            </MonoText>
-            <MonoText variant="medium" style={{ color: deltaColor }}>
-              {deltaLabel}
-            </MonoText>
-          </View>
+            </Text>
+            <Text style={[styles.kpiLabel, { color: palette.textSecondary }]} numberOfLines={1}>
+              {t('insights.consistencyLabel')}
+            </Text>
+          </TactileCard>
+        </View>
 
-          <View
-            style={[
-              styles.chartWell,
-              { backgroundColor: palette.recessed, borderColor: palette.borderSubtle },
-            ]}
-          >
-            {report.weeklyBars.map((bar) => {
-              const alpha =
-                bar.percent >= 85
-                  ? 1
-                  : bar.percent >= 65
-                    ? 0.72
-                    : bar.percent >= 40
-                      ? 0.48
-                      : 0.28;
-              return (
-                <View key={bar.label} style={styles.barCol}>
-                  <View style={styles.barTrack}>
-                    <View
-                      style={[
-                        styles.barFill,
-                        {
-                          height: `${Math.max(bar.percent > 0 ? 12 : 4, bar.percent)}%`,
-                          backgroundColor:
-                            bar.percent > 0
-                              ? hexToRgba(palette.accent, alpha)
-                              : palette.emptyCell,
-                        },
-                      ]}
-                    />
-                  </View>
-                  <MonoText variant="small" style={[styles.barLabel, { color: palette.textSecondary }]}>
-                    {bar.label} {bar.percent}%
-                  </MonoText>
-                </View>
-              );
-            })}
-          </View>
+        {/* Completions Per Month SVG Bar Chart */}
+        <TactileCard style={styles.card}>
+          <MonthlyBarChart
+            data={monthlyData}
+            accentColor={palette.accent}
+            title={t('insights.monthlyTitle')}
+          />
         </TactileCard>
 
-        {/* Friction Breakdown + Actionable Suggestion */}
+        {/* Weekday Consistency SVG Bar Chart */}
         <TactileCard style={styles.card}>
-          <MonoText variant="label" style={{ color: palette.textSecondary }}>
+          <WeekdayBarChart
+            data={weekdayData}
+            accentColor={palette.cyan}
+            title={t('insights.weekdayTitle')}
+          />
+        </TactileCard>
+
+        {/* Time-of-Day Distribution */}
+        <TactileCard style={styles.card}>
+          <TimeOfDayChart
+            data={timeOfDayData}
+            accentColor={palette.accent}
+            title={t('insights.timeOfDayTitle')}
+          />
+        </TactileCard>
+
+        {/* Calm Friction Breakdown */}
+        <TactileCard style={styles.card}>
+          <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
             {t('insights.whyDropTitle')}
-          </MonoText>
+          </Text>
 
           {friction.reasons.length === 0 ? (
             <Text style={[typography.bodySmall, { color: palette.textSecondary }]}>
@@ -180,32 +219,32 @@ export default function InsightsScreen() {
             </Text>
           ) : (
             <View style={styles.reasonsStack}>
-              {friction.reasons.slice(0, 4).map((r, idx) => (
-                <View key={r.reason} style={styles.reasonItem}>
-                  <View style={styles.reasonTop}>
-                    <Text style={[typography.body, { color: palette.textPrimary }]}>
-                      {t(`miss.tags.${r.reason}`)}
-                    </Text>
-                    <MonoText variant="small" style={{ color: palette.textSecondary }}>
-                      {r.percent}%
-                    </MonoText>
+              {friction.reasons.slice(0, 4).map((r, idx) => {
+                const barColor = idx === 0 ? palette.coral : palette.amber;
+                return (
+                  <View key={r.reason} style={styles.reasonItem}>
+                    <View style={styles.reasonTop}>
+                      <Text style={[typography.body, { color: palette.textPrimary }]}>
+                        {t(`miss.tags.${r.reason}`)}
+                      </Text>
+                      <Text style={[styles.reasonPct, { color: palette.textSecondary }]}>
+                        {r.percent}%
+                      </Text>
+                    </View>
+                    <View style={[styles.reasonTrack, { backgroundColor: palette.recessed }]}>
+                      <View
+                        style={[
+                          styles.reasonFill,
+                          {
+                            width: `${Math.max(6, r.percent)}%`,
+                            backgroundColor: idx < 2 ? barColor : hexToRgba(palette.textSecondary, 0.5),
+                          },
+                        ]}
+                      />
+                    </View>
                   </View>
-                  <View style={[styles.reasonTrack, { backgroundColor: palette.emptyCell }]}>
-                    <View
-                      style={[
-                        styles.reasonFill,
-                        {
-                          width: `${Math.max(6, r.percent)}%`,
-                          backgroundColor:
-                            idx === 0
-                              ? palette.textPrimary
-                              : hexToRgba(palette.textSecondary, 0.7),
-                        },
-                      ]}
-                    />
-                  </View>
-                </View>
-              ))}
+                );
+              })}
             </View>
           )}
 
@@ -213,7 +252,10 @@ export default function InsightsScreen() {
             <View
               style={[
                 styles.suggestionBox,
-                { backgroundColor: palette.tintAmber, borderColor: palette.amber },
+                {
+                  backgroundColor: palette.recessed,
+                  borderLeftColor: palette.amber,
+                },
               ]}
             >
               <Text style={[typography.bodySmall, styles.suggestionText, { color: palette.textPrimary }]}>
@@ -234,15 +276,16 @@ export default function InsightsScreen() {
                 style={[
                   styles.applyBtn,
                   {
-                    backgroundColor: suggestionApplied ? palette.surface : palette.amber,
-                    borderColor: palette.amber,
+                    backgroundColor: suggestionApplied
+                      ? palette.active
+                      : hexToRgba(palette.amber, 0.16),
                   },
                 ]}
               >
                 <Text
                   style={[
                     styles.applyText,
-                    { color: suggestionApplied ? palette.amber : palette.tintAmber },
+                    { color: suggestionApplied ? palette.textSecondary : palette.amber },
                   ]}
                 >
                   {suggestionApplied ? t('common.applied') : t('common.apply')}
@@ -252,7 +295,7 @@ export default function InsightsScreen() {
           ) : null}
         </TactileCard>
 
-        {/* Cross-Habit Correlations */}
+        {/* Quiet Cross-Habit Correlation Rows */}
         {visibleCorrelations.length === 0 ? (
           <TactileCard style={styles.card}>
             <Text style={[typography.bodySmall, { color: palette.textSecondary }]}>
@@ -260,44 +303,31 @@ export default function InsightsScreen() {
             </Text>
           </TactileCard>
         ) : (
-          visibleCorrelations.map((c) => (
-            <TactileCard key={`${c.sourceHabitId}-${c.targetHabitId}`} style={styles.corrCard}>
-              <View style={styles.corrPills}>
-                <View
-                  style={[
-                    styles.corrPill,
-                    { backgroundColor: palette.recessed, borderColor: palette.border },
-                  ]}
+          <TactileCard style={styles.corrListCard}>
+            {visibleCorrelations.map((c, idx) => (
+              <View
+                key={`${c.sourceHabitId}-${c.targetHabitId}`}
+                style={[
+                  styles.corrRow,
+                  idx > 0
+                    ? { borderTopWidth: 1, borderTopColor: palette.border }
+                    : null,
+                ]}
+              >
+                <Text
+                  style={[typography.body, styles.corrLabel, { color: palette.textPrimary }]}
+                  numberOfLines={1}
                 >
-                  <Text
-                    style={[styles.corrPillText, { color: palette.textPrimary }]}
-                    numberOfLines={1}
-                  >
-                    {c.sourceTitle}
-                  </Text>
-                </View>
-                <MonoText variant="small" style={{ color: palette.textSecondary }}>
-                  →
-                </MonoText>
-                <View
-                  style={[
-                    styles.corrPill,
-                    { backgroundColor: palette.recessed, borderColor: palette.border },
-                  ]}
-                >
-                  <Text
-                    style={[styles.corrPillText, { color: palette.textPrimary }]}
-                    numberOfLines={1}
-                  >
-                    {c.targetTitle}
+                  {c.sourceTitle} → {c.targetTitle}
+                </Text>
+                <View style={[styles.corrBadge, { backgroundColor: hexToRgba(palette.accent, 0.14) }]}>
+                  <Text style={[styles.corrBadgeText, { color: palette.accent }]}>
+                    +{c.deltaPercent}%
                   </Text>
                 </View>
               </View>
-              <MonoText variant="medium" style={{ color: palette.accent }}>
-                +{c.deltaPercent}%
-              </MonoText>
-            </TactileCard>
-          ))
+            ))}
+          </TactileCard>
         )}
 
         {lockedCount > 0 ? (
@@ -312,35 +342,27 @@ export default function InsightsScreen() {
             <Text style={[typography.bodySmall, { color: palette.textSecondary, flex: 1 }]}>
               {t('insights.proCorrelationsLock')} (+{lockedCount})
             </Text>
-            <MonoText variant="small" style={{ color: palette.amber }}>
-              PRO
-            </MonoText>
+            <Text style={[styles.proLabel, { color: palette.amber }]}>Pro</Text>
           </Pressable>
         ) : null}
 
-        {/* Wrapped Story Card Banner */}
+        {/* Calm Wrapped Story Card Banner */}
         <TactileCard style={styles.wrappedCard}>
           <View style={styles.wrappedLeft}>
-            <MonoText variant="label" style={{ color: palette.textSecondary }}>
+            <Text style={[styles.wrappedTitle, { color: palette.textPrimary }]}>
               {t('insights.wrappedTitle', { year: currentYear })}
-            </MonoText>
-            <Text style={[typography.body, { color: palette.textPrimary }]}>
+            </Text>
+            <Text style={[typography.bodySmall, { color: palette.textSecondary }]}>
               {t('insights.wrappedMeta', { days: report.activeDays, hours: totalHours })}
             </Text>
           </View>
           <Pressable
             onPress={() => router.push('/modals/share-card')}
-            style={[
-              styles.exportBtn,
-              {
-                backgroundColor: hexToRgba(palette.accent, 0.1),
-                borderColor: hexToRgba(palette.accent, 0.5),
-              },
-            ]}
+            style={[styles.exportBtn, { backgroundColor: hexToRgba(palette.accent, 0.14) }]}
           >
-            <MonoText variant="small" style={{ color: palette.accent }}>
+            <Text style={[styles.exportBtnText, { color: palette.accent }]}>
               {t('insights.exportStoryCta')}
-            </MonoText>
+            </Text>
           </Pressable>
         </TactileCard>
       </ScrollView>
@@ -358,65 +380,56 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xs,
     paddingBottom: spacing.xs + 2,
   },
-  periodRow: {
+  periodSeg: {
     flexDirection: 'row',
-    gap: 16,
+    borderRadius: radii.well,
+    padding: 3,
+    gap: 2,
   },
   periodTab: {
-    alignItems: 'center',
-    gap: 5,
+    borderRadius: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
-  periodUnderline: {
-    height: 2,
-    width: '100%',
-    borderRadius: 1,
+  periodLabel: {
+    fontFamily: fontFamilies.sansSemiBold,
+    fontSize: 11.5,
   },
   scroll: {
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.xs,
+    paddingTop: 6,
     paddingBottom: spacing.xl,
     gap: spacing.sm,
   },
+  kpiRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  kpiTile: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    gap: 3,
+  },
+  kpiValue: {
+    fontFamily: fontFamilies.sansBold,
+    fontSize: 20,
+    lineHeight: 24,
+    fontVariant: ['tabular-nums'],
+  },
+  kpiLabel: {
+    fontFamily: fontFamilies.sansMedium,
+    fontSize: 10.5,
+    lineHeight: 13,
+  },
   card: {
-    padding: 15,
+    padding: 16,
     gap: 12,
   },
-  scoreRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-  },
-  scoreBig: {
-    fontSize: 30,
-    lineHeight: 34,
-  },
-  chartWell: {
-    borderWidth: 1,
-    borderRadius: radii.well,
-    padding: 12,
-    height: 128,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 10,
-  },
-  barCol: {
-    flex: 1,
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 6,
-  },
-  barTrack: {
-    flex: 1,
-    width: '100%',
-    justifyContent: 'flex-end',
-  },
-  barFill: {
-    width: '100%',
-    borderRadius: 4,
-  },
-  barLabel: {
-    fontSize: 9.5,
+  sectionTitle: {
+    fontFamily: fontFamilies.sansSemiBold,
+    fontSize: 14,
   },
   reasonsStack: {
     gap: 10,
@@ -428,6 +441,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  reasonPct: {
+    fontFamily: fontFamilies.sansSemiBold,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
   },
   reasonTrack: {
     height: 4,
@@ -442,7 +460,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderWidth: 1,
+    borderLeftWidth: 3,
     borderRadius: radii.well,
     padding: 12,
     marginTop: 4,
@@ -452,39 +470,37 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   applyBtn: {
-    borderWidth: 1,
-    borderRadius: radii.well,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
   applyText: {
-    fontFamily: fontFamilies.sansBold,
+    fontFamily: fontFamilies.sansSemiBold,
     fontSize: 12,
   },
-  corrCard: {
+  corrListCard: {
+    paddingVertical: 4,
+    paddingHorizontal: 14,
+  },
+  corrRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 12,
-    paddingHorizontal: 13,
-    gap: 8,
+    gap: 10,
   },
-  corrPills: {
+  corrLabel: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
   },
-  corrPill: {
-    borderWidth: 1,
-    borderRadius: radii.well,
+  corrBadge: {
+    borderRadius: radii.pill,
     paddingHorizontal: 9,
-    paddingVertical: 5,
-    maxWidth: '42%',
+    paddingVertical: 4,
   },
-  corrPillText: {
+  corrBadgeText: {
     fontFamily: fontFamilies.sansSemiBold,
-    fontSize: 11.5,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
   },
   lockRow: {
     flexDirection: 'row',
@@ -493,23 +509,34 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radii.card,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 12,
+  },
+  proLabel: {
+    fontFamily: fontFamilies.sansSemiBold,
+    fontSize: 12,
   },
   wrappedCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 14,
+    padding: 15,
     gap: 10,
   },
   wrappedLeft: {
     flex: 1,
-    gap: 3,
+    gap: 2,
+  },
+  wrappedTitle: {
+    fontFamily: fontFamilies.sansSemiBold,
+    fontSize: 13.5,
   },
   exportBtn: {
-    borderWidth: 1,
-    borderRadius: radii.well,
-    paddingHorizontal: 11,
+    borderRadius: 9,
+    paddingHorizontal: 12,
     paddingVertical: 8,
+  },
+  exportBtnText: {
+    fontFamily: fontFamilies.sansSemiBold,
+    fontSize: 12,
   },
 });

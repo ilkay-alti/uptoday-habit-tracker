@@ -73,15 +73,7 @@ export function calculateLogRewards(input: {
   let coinsDelta = 0;
 
   if (input.nextStatus === 'DONE' && input.previousStatus !== 'DONE') {
-    xpDelta += input.previousStatus === 'PARTIAL'
-      ? REWARD_CONSTANTS.completeXp - REWARD_CONSTANTS.partialXp
-      : REWARD_CONSTANTS.completeXp;
-  } else if (
-    input.nextStatus === 'PARTIAL' &&
-    input.previousStatus !== 'PARTIAL' &&
-    input.previousStatus !== 'DONE'
-  ) {
-    xpDelta += REWARD_CONSTANTS.partialXp;
+    xpDelta += REWARD_CONSTANTS.completeXp;
   }
 
   const hitMilestone7 =
@@ -140,7 +132,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     cost: 60,
     titleKey: 'vault.itemFreeze',
     value: 'streak_freeze',
-    accentHex: '#FFB020',
+    accentHex: '#F59E0B',
   },
   {
     id: 'shape_dot',
@@ -148,7 +140,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     cost: 120,
     titleKey: 'vault.itemDotShape',
     value: 'dot',
-    accentHex: '#2EE59D',
+    accentHex: '#10B981',
   },
   {
     id: 'theme_phosphor_amber',
@@ -156,7 +148,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     cost: 180,
     titleKey: 'vault.itemAmberTheme',
     value: 'phosphor_amber',
-    accentHex: '#FFB020',
+    accentHex: '#F59E0B',
   },
   {
     id: 'shape_capsule',
@@ -164,7 +156,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     cost: 120,
     titleKey: 'vault.itemCapsuleShape',
     value: 'capsule',
-    accentHex: '#22D3EE',
+    accentHex: '#38BDF8',
   },
   {
     id: 'theme_nordic_ice',
@@ -172,7 +164,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     cost: 180,
     titleKey: 'vault.itemNordicTheme',
     value: 'nordic_ice',
-    accentHex: '#22D3EE',
+    accentHex: '#38BDF8',
   },
   {
     id: 'theme_monochrome_terminal',
@@ -180,7 +172,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     cost: 180,
     titleKey: 'vault.itemMonoTheme',
     value: 'monochrome_terminal',
-    accentHex: '#EFEFE9',
+    accentHex: '#F4F4F6',
   },
 ] as const;
 
@@ -194,49 +186,49 @@ export const BADGE_DEFINITIONS: readonly {
     code: '7_DAY_CHAIN',
     titleKey: 'badges.7_DAY_CHAIN.title',
     descKey: 'badges.7_DAY_CHAIN.desc',
-    accentHex: '#2EE59D',
+    accentHex: '#10B981',
   },
   {
     code: 'BAD_DAY_SAVER',
     titleKey: 'badges.BAD_DAY_SAVER.title',
     descKey: 'badges.BAD_DAY_SAVER.desc',
-    accentHex: '#FFB020',
+    accentHex: '#F59E0B',
   },
   {
     code: '10H_DEEP_FOCUS',
     titleKey: 'badges.10H_DEEP_FOCUS.title',
     descKey: 'badges.10H_DEEP_FOCUS.desc',
-    accentHex: '#22D3EE',
+    accentHex: '#38BDF8',
   },
   {
     code: '30_DAY_IRON',
     titleKey: 'badges.30_DAY_IRON.title',
     descKey: 'badges.30_DAY_IRON.desc',
-    accentHex: '#EFEFE9',
+    accentHex: '#F4F4F6',
   },
   {
     code: 'FIRST_CHAIN',
     titleKey: 'badges.FIRST_CHAIN.title',
     descKey: 'badges.FIRST_CHAIN.desc',
-    accentHex: '#2EE59D',
+    accentHex: '#10B981',
   },
   {
     code: 'PERFECT_WEEK',
     titleKey: 'badges.PERFECT_WEEK.title',
     descKey: 'badges.PERFECT_WEEK.desc',
-    accentHex: '#22D3EE',
+    accentHex: '#38BDF8',
   },
   {
     code: 'FREEZE_GUARDIAN',
     titleKey: 'badges.FREEZE_GUARDIAN.title',
     descKey: 'badges.FREEZE_GUARDIAN.desc',
-    accentHex: '#FFB020',
+    accentHex: '#F59E0B',
   },
   {
     code: 'HUNDRED_LOGS',
     titleKey: 'badges.HUNDRED_LOGS.title',
     descKey: 'badges.HUNDRED_LOGS.desc',
-    accentHex: '#EFEFE9',
+    accentHex: '#F4F4F6',
   },
 ] as const;
 

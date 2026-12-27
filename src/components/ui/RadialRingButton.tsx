@@ -7,10 +7,9 @@ import Animated, {
   withSequence,
   withSpring,
 } from 'react-native-reanimated';
-import Svg, { Circle } from 'react-native-svg';
-import { useSettingsStore } from '@/stores/useSettingsStore';
-import { getThemePalette } from '@/theme/themes';
-import { fontFamilies, hexToRgba } from '@/theme/tokens';
+import Svg, { Rect } from 'react-native-svg';
+import { getContrastInk } from '@/components/habit/templateHelpers';
+import { fontFamilies, hexToRgba, radii } from '@/theme/tokens';
 
 export type RadialCenterMode = 'check' | 'plus' | 'play' | 'pause' | 'text';
 
@@ -29,7 +28,7 @@ interface RadialRingButtonProps {
 export const RadialRingButton = memo(function RadialRingButton({
   progress,
   color,
-  size = 40,
+  size = 36,
   isCompleted = false,
   centerMode,
   centerText,
@@ -37,15 +36,16 @@ export const RadialRingButton = memo(function RadialRingButton({
   onLongPress,
   accessibilityLabel,
 }: RadialRingButtonProps) {
-  const palette = getThemePalette(useSettingsStore((s) => s.theme));
   const scale = useSharedValue(1);
-
   const clamped = Math.max(0, Math.min(1, progress));
-  const strokeWidth = 1.75;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - clamped);
-  const center = size / 2;
+  const showPartialRing = !isCompleted && clamped > 0 && clamped < 1;
+
+  const strokeWidth = 2;
+  const inset = strokeWidth / 2;
+  const rectSide = size - strokeWidth;
+  const rx = Math.max(4, radii.well - inset);
+  const perimeter = 4 * (rectSide - 2 * rx) + 2 * Math.PI * rx;
+  const dashOffset = perimeter * (1 - clamped);
 
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -53,21 +53,20 @@ export const RadialRingButton = memo(function RadialRingButton({
 
   const handlePress = () => {
     scale.value = withSequence(
-      withSpring(0.88, { damping: 14, stiffness: 380 }),
-      withSpring(1.05, { damping: 11, stiffness: 320 }),
+      withSpring(0.9, { damping: 15, stiffness: 400 }),
+      withSpring(1.04, { damping: 12, stiffness: 320 }),
       withSpring(1)
     );
     onPress();
   };
 
+  const iconColor = isCompleted ? getContrastInk(color) : color;
+
   const renderCenter = () => {
     if (centerMode === 'text' && centerText) {
       return (
         <Text
-          style={[
-            styles.centerText,
-            { color: isCompleted ? palette.textPrimary : color },
-          ]}
+          style={[styles.centerText, { color: iconColor }]}
           numberOfLines={1}
         >
           {centerText}
@@ -75,21 +74,15 @@ export const RadialRingButton = memo(function RadialRingButton({
       );
     }
     if (centerMode === 'pause') {
-      return <Pause size={14} color={palette.textPrimary} fill={palette.textPrimary} />;
+      return <Pause size={14} color={iconColor} fill={iconColor} />;
     }
     if (centerMode === 'play') {
-      return <Play size={14} color={color} fill={color} style={{ marginLeft: 1 }} />;
+      return <Play size={14} color={iconColor} fill={iconColor} style={{ marginLeft: 1 }} />;
     }
     if (centerMode === 'plus') {
-      return <Plus size={16} color={palette.textPrimary} strokeWidth={2.2} />;
+      return <Plus size={17} color={iconColor} strokeWidth={2.3} />;
     }
-    return (
-      <Check
-        size={16}
-        color={isCompleted ? palette.textPrimary : palette.textSecondary}
-        strokeWidth={2.3}
-      />
-    );
+    return <Check size={16} color={iconColor} strokeWidth={2.5} />;
   };
 
   return (
@@ -106,38 +99,34 @@ export const RadialRingButton = memo(function RadialRingButton({
           {
             width: size,
             height: size,
-            borderRadius: size / 2,
-            backgroundColor: isCompleted ? hexToRgba(color, 0.12) : palette.recessed,
+            borderRadius: radii.well,
+            backgroundColor: isCompleted ? color : hexToRgba(color, 0.16),
           },
         ]}
       >
-        <Svg
-          width={size}
-          height={size}
-          style={[StyleSheet.absoluteFill, { transform: [{ rotate: '-90deg' }] }]}
-        >
-          <Circle
-            cx={center}
-            cy={center}
-            r={radius}
-            stroke={palette.border}
-            strokeWidth={strokeWidth}
-            fill="none"
-          />
-          {clamped > 0 ? (
-            <Circle
-              cx={center}
-              cy={center}
-              r={radius}
-              stroke={color}
+        {showPartialRing ? (
+          <Svg
+            width={size}
+            height={size}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          >
+            <Rect
+              x={inset}
+              y={inset}
+              width={rectSide}
+              height={rectSide}
+              rx={rx}
+              ry={rx}
+              stroke={hexToRgba(color, 0.85)}
               strokeWidth={strokeWidth}
               strokeLinecap="round"
               fill="none"
-              strokeDasharray={circumference}
+              strokeDasharray={perimeter}
               strokeDashoffset={dashOffset}
             />
-          ) : null}
-        </Svg>
+          </Svg>
+        ) : null}
         <View style={styles.center}>{renderCenter()}</View>
       </Pressable>
     </Animated.View>
@@ -148,14 +137,15 @@ const styles = StyleSheet.create({
   button: {
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   center: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   centerText: {
-    fontFamily: fontFamilies.monoSemiBold,
-    fontSize: 9.5,
+    fontFamily: fontFamilies.sansBold,
+    fontSize: 10,
     fontVariant: ['tabular-nums'],
   },
 });
